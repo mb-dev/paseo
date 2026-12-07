@@ -465,6 +465,7 @@ export function WorkspaceSetupDialog() {
             onChangeText={chatDraft.editText}
             textReplacement={chatDraft.textReplacement}
             attachments={chatDraft.attachments}
+            cameraDraftKey={chatDraft.draftKey}
             onChangeAttachments={chatDraft.setAttachments}
             cwd={sourceDirectory}
             getDraftRevision={chatDraft.getRevision}

@@ -1890,6 +1890,7 @@ function AgentComposer({
         onChangeText={agentInputDraft.editText}
         textReplacement={agentInputDraft.textReplacement}
         attachments={agentInputDraft.attachments}
+        cameraDraftKey={agentInputDraft.draftKey}
         attachmentScopeKeys={attachmentScopeKeys}
         onOpenWorkspaceAttachment={onOpenWorkspaceAttachment}
         onChangeAttachments={agentInputDraft.setAttachments}

@@ -8,6 +8,7 @@ import {
   useWindowLayout,
   resolveDesktopDivisionLayout,
 } from "@/window-layout";
+import { bindCameraRecovery } from "@/composer/draft/camera-recovery";
 import { AddHostProvider, AddHostFlowHost } from "@/hosts/add-host";
 import { HostRefusalSheetHost } from "@/hosts/host-refusal-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -683,6 +684,7 @@ function MobileGestureWrapper({
 }
 
 function ProvidersWrapper({ children }: { children: ReactNode }) {
+  useEffect(bindCameraRecovery, []);
   return (
     <AppearanceProvider>
       <VoiceProvider>

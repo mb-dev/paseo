@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <activity android:name=".CaptureActivity" android:exported="false"
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <provider android:name=".CaptureFileProvider"
+      android:authorities="${applicationId}.paseo.capture"
+      android:exported="false" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paseo_capture_paths" />
+    </provider>
+  </application>
+</manifest>

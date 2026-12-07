@@ -11,6 +11,9 @@ import {
 import { isWeb } from "@/constants/platform";
 import { captureImageWithCamera, type CameraCaptureResult } from "@/hooks/camera-image-capture";
 
+import { draftCamera } from "@/composer/draft/camera-recovery";
+import { checkpointDraftPersistStorage } from "@/stores/draft-store";
+
 interface UseImageAttachmentPickerResult {
   pickImages: () => Promise<PickedImageAttachmentInput[] | null>;
   takePhoto: () => Promise<PickedImageAttachmentInput[] | null>;
@@ -25,7 +28,7 @@ function toCameraCaptureResult(
   return result.canceled ? { canceled: true } : { canceled: false, assets: result.assets };
 }
 
-export function useImageAttachmentPicker(): UseImageAttachmentPickerResult {
+export function useImageAttachmentPicker(draftKey?: string): UseImageAttachmentPickerResult {
   const { t } = useTranslation();
   const [mediaPermission, requestMediaPermission] = ImagePicker.useMediaLibraryPermissions();
   const [cameraPermission, requestCameraPermission] = ImagePicker.useCameraPermissions();
@@ -124,6 +127,13 @@ export function useImageAttachmentPicker(): UseImageAttachmentPickerResult {
     isPickingRef.current = true;
 
     try {
+      if (draftCamera && draftKey) {
+        if (await ensureCameraPermission()) {
+          await checkpointDraftPersistStorage();
+          await draftCamera.launch(draftKey);
+        }
+        return null;
+      }
       return await captureImageWithCamera({
         ensureCameraPermission,
         getPendingResult: async () =>
@@ -147,7 +157,7 @@ export function useImageAttachmentPicker(): UseImageAttachmentPickerResult {
     } finally {
       isPickingRef.current = false;
     }
-  }, [ensureCameraPermission, t]);
+  }, [draftKey, ensureCameraPermission, t]);
 
   return { pickImages, takePhoto };
 }

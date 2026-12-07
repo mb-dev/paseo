@@ -862,6 +862,7 @@ interface ComposerProps {
   attachments: UserComposerAttachment[];
   attachmentScopeKeys?: readonly string[];
   onOpenWorkspaceAttachment?: (attachment: WorkspaceComposerAttachment) => void;
+  cameraDraftKey?: string;
   onChangeAttachments: (updater: AttachmentListUpdater) => void;
   onForgeChangeRequestDetected?: () => void;
   onForgeChangeRequestAutoAttach?: (item: ForgeSearchItem) => void;
@@ -1194,6 +1195,7 @@ function ComposerContentImpl({
   attachments,
   attachmentScopeKeys = EMPTY_ATTACHMENT_SCOPE_KEYS,
   onOpenWorkspaceAttachment,
+  cameraDraftKey,
   onChangeAttachments,
   onForgeChangeRequestDetected,
   onForgeChangeRequestAutoAttach,
@@ -1570,7 +1572,7 @@ function ComposerContentImpl({
     [pluginClientSlashCommands, runClientSlashCommand, runPluginClientSlashCommand],
   );
 
-  const { pickImages, takePhoto } = useImageAttachmentPicker();
+  const { pickImages, takePhoto } = useImageAttachmentPicker(cameraDraftKey);
   const { pickFiles } = useFilePicker();
   const agentIdRef = useRef(agentId);
   const sendAgentMessageRef = useRef<
