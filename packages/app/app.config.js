@@ -12,6 +12,7 @@ const withAndroidScroll = require("./modules/paseo-scroll/app.plugin");
 const withAndroidDisplayMetrics = require("./modules/paseo-display-metrics/app.plugin");
 const { getNativeReleaseVersion } = require("./native-release-version");
 const appVariant = process.env.APP_VARIANT ?? "production";
+const isPersonalIos = process.env.PASEO_PERSONAL_IOS === "1";
 const isFdroidBuild = process.env.PASEO_FDROID_BUILD === "1";
 const isWatchdogBuild = process.env.PASEO_WATCHDOG_BUILD === "1";
 const isProfileBuild = process.env.PASEO_PROFILE_BUILD === "1";
@@ -114,10 +115,12 @@ export default {
       icon: "./assets/images/Paseo.icon",
       supportsTablet: true,
       infoPlist: {
+        ...(isPersonalIos ? { CFBundleDisplayName: "Moshe's Paseo" } : {}),
         NSMicrophoneUsageDescription: "This app needs access to the microphone for voice commands.",
         ITSAppUsesNonExemptEncryption: false,
       },
-      bundleIdentifier: variant.packageId,
+      bundleIdentifier: isPersonalIos ? "com.moshechen.paseo" : variant.packageId,
+      ...(isPersonalIos ? { appleTeamId: "WUPR4WYQTP" } : {}),
       ...(variant.googleServiceInfoPlist
         ? { googleServicesFile: variant.googleServiceInfoPlist }
         : {}),
@@ -205,10 +208,8 @@ export default {
       diagnosticRevision: process.env.PASEO_DIAGNOSTIC_REVISION,
       diagnosticBuildTime: process.env.PASEO_DIAGNOSTIC_BUILD_TIME,
       router: {},
-      eas: {
-        projectId: "0e7f65ce-0367-46c8-a238-2b65963d235a",
-      },
+      ...(isPersonalIos ? {} : { eas: { projectId: "0e7f65ce-0367-46c8-a238-2b65963d235a" } }),
     },
-    owner: "getpaseo",
+    ...(isPersonalIos ? {} : { owner: "getpaseo" }),
   },
 };
