@@ -2421,6 +2421,7 @@ export const ru: TranslationResources = {
     },
   },
   realtimeVoice: {
+    savedTranscript: "Голос · {{speaker}}: {{text}}",
     captionYou: "Вы",
     actions: {
       interrupt: "Прервать голосовой ответ",
@@ -2919,7 +2920,7 @@ export const ru: TranslationResources = {
       voiceMode: {
         gptLive: "Голос GPT",
         gptLiveHint:
-          "Аудио передаётся в OpenAI через учётную запись ChatGPT, используемую Pi на этом сервере. Запросы к агенту остаются в текущем разговоре.",
+          "Аудио и недавний контекст передаются в OpenAI через учётную запись ChatGPT, используемую Pi. Завершённые реплики сохраняются в чате.",
         title: "Голосовой режим",
         info: "Голосовой режим расшифровывает вашу речь и зачитывает ответы агента вслух.",
         enabled: "Голосовой режим",
