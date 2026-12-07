@@ -1,0 +1,5 @@
+12-06 21:51:04.366   573   623 I wm_destroy_activity: [0,228638321,7,sh.paseo.debug/sh.paseo.camera.CaptureActivity,always-finish]
+12-06 21:51:04.438   573   623 I wm_destroy_activity: [0,100224030,7,sh.paseo.debug/.MainActivity,always-finish]
+12-06 21:51:04.537  3313  3313 I wm_on_destroy_called: [100224030,sh.paseo.debug.MainActivity,performDestroy,29]
+12-06 21:51:28.004  3313  3313 I wm_on_create_called: [100224030,sh.paseo.debug.MainActivity,performCreate,27]
+12-06 21:51:28.777   573   623 I wm_destroy_activity: [0,228638321,7,sh.paseo.debug/sh.paseo.camera.CaptureActivity,finish-imm:idle]
