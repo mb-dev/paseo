@@ -1,0 +1,9 @@
+
+ RUN  v4.1.7 /Users/moshechen/workspace/paseo-context-compact
+
+
+ Test Files  4 passed (4)
+      Tests  264 passed (264)
+   Start at  19:11:15
+   Duration  1.12s (transform 1.25s, setup 0ms, import 1.75s, tests 1.06s, environment 0ms)
+

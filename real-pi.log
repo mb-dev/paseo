@@ -1,0 +1,17 @@
+{
+  scratch: '/var/folders/cd/2h60yrwn5vq89cs71k3p973m0000gn/T/paseo-real-pi-compact-BMLody'
+}
+{
+  model: 'qa-offline',
+  stats: { tokens: 16040, contextWindow: 128000, percent: 12.53125 }
+}
+{
+  "runtime": "Pi 1.8.0",
+  "before": 16040,
+  "after": 4340,
+  "contextWindow": 128000,
+  "compaction": [
+    "loading",
+    "completed"
+  ]
+}
