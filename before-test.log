@@ -1,0 +1,15 @@
+Error (REPLAY_DIVERGENCE): Replay failed at step 6 (wait "absent" "label=\"space\"" 5000): wait absent timed out for selector label="space": 1 match remain. May have reached the device. Next: Run snapshot to check the screen before you retry. Read the diagnostics log for the failing step.
+Log: /tmp/paseo-context-agent-state/sessions/context-meter/requests/a59be62034bb330b.ndjson
+Divergence at step 6 (/Users/moshechen/workspace/paseo-context-meter/packages/app/e2e/mobile/agent-device/native-context-meter-keyboard.ios.ad:8)
+Repair hint: manual — no safe automated repair could be proven; inspect the screen and repair by hand. if you fixed app state with --no-record actions: replay --from 6 --plan-digest b1f0c15ce2b16ce194298bbfbcc5633d83512239f800baa04e9c3fc5da754538; if you performed the step's intent as a recorded action: replay --from 7 --plan-digest b1f0c15ce2b16ce194298bbfbcc5633d83512239f800baa04e9c3fc5da754538.
+Screen: 20 actionable ref(s) captured (refsGeneration 846743).
+  @e1 [application] "Paseo Debug"
+  @e2 [other] "compact-shell"
+  @e3 [other] "workspace-deck-entry-srv_0lWp8SNs1D6q:wks_b25ecd8ee3d39164"
+  @e4 [other] "floating-header"
+  @e5 [button] "Open menu"
+  @e6 [text] "main"
+  @e7 [text] "main"
+  @e8 [button] "Switch tabs (1 open)"
+  ... 12 more
+Error (REPLAY_DIVERGENCE): Replay failed at step 6 (wait "absent" "label=\"space\"" 5000): wait absent timed out for selector label="space": 1 match remain. May have reached the device. Next: Run snapshot to check the screen before you retry. Read the diagnostics log for the failing step.

@@ -1,0 +1,5 @@
+Tapped (368, 714)
+true
+Tapped id="context-window-meter" role=button (281, 813)
+true
+PASS: Close dismissed the sheet, and one tap reopened it with the keyboard hidden.
