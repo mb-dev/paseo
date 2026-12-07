@@ -1,0 +1,5 @@
+12-06 21:28:12.145  9596  9596 I wm_on_activity_result_called: [140185853,sh.paseo.debug.MainActivity,ACTIVITY_RESULT]
+12-06 21:28:13.064   571   595 I wm_destroy_activity: [0,140185853,9,sh.paseo.debug/.MainActivity,always-finish]
+12-06 21:28:13.073  9596  9596 I wm_on_destroy_called: [140185853,sh.paseo.debug.MainActivity,performDestroy,8]
+12-06 21:28:17.151  9596  9596 I wm_on_create_called: [140185853,sh.paseo.debug.MainActivity,performCreate,6]
+12-06 21:28:17.155  9596  9596 I wm_on_activity_result_called: [140185853,sh.paseo.debug.MainActivity,RESUME_ACTIVITY]

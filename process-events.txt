@@ -1,0 +1,7 @@
+12-06 21:25:29.229  5025  5025 I wm_on_activity_result_called: [32496630,sh.paseo.debug.MainActivity,ACTIVITY_RESULT]
+12-06 21:25:33.214   571  1519 I am_kill : [0,5025,sh.paseo.debug,700,kill background,918536]
+12-06 21:25:36.083   571   604 I am_proc_start: [0,9596,10207,sh.paseo.debug,content provider,{sh.paseo.debug/expo.modules.imagepicker.fileprovider.ImagePickerFileProvider}]
+12-06 21:25:37.438  9596  9596 I wm_on_create_called: [32496630,sh.paseo.debug.MainActivity,performCreate,33]
+12-06 21:25:37.444  9596  9596 I wm_on_activity_result_called: [32496630,sh.paseo.debug.MainActivity,RESUME_ACTIVITY]
+12-06 21:25:37.729  9596  9596 I wm_on_create_called: [140185853,sh.paseo.debug.MainActivity,performCreate,97]
+12-06 21:26:11.551  9596  9596 I wm_on_activity_result_called: [140185853,sh.paseo.debug.MainActivity,ACTIVITY_RESULT]
