@@ -1,0 +1,7 @@
+12-06 21:41:52.908   580  2335 I am_kill : [0,3233,sh.paseo.debug,700,kill background,734772]
+12-06 21:41:57.136   580   610 I am_proc_start: [0,4703,10207,sh.paseo.debug,content provider,{sh.paseo.debug/sh.paseo.camera.CaptureFileProvider}]
+12-06 21:41:58.641  4703  4703 I wm_on_create_called: [83497960,sh.paseo.debug.MainActivity,performCreate,29]
+12-06 21:41:58.831  4703  4703 I wm_on_create_called: [255627350,sh.paseo.debug.MainActivity,performCreate,72]
+12-06 21:41:59.433   580   602 I wm_destroy_activity: [0,46467073,15,sh.paseo.debug/sh.paseo.camera.CaptureActivity,finish-imm:transit]
+12-06 21:41:59.433   580   602 I wm_destroy_activity: [0,83497960,15,sh.paseo.debug/.MainActivity,finish-imm:transit]
+12-06 21:41:59.470  4703  4703 I wm_on_destroy_called: [83497960,sh.paseo.debug.MainActivity,performDestroy,0]
