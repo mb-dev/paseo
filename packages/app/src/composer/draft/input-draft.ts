@@ -63,6 +63,7 @@ type DraftComposerState = UseAgentFormStateResult & {
 };
 
 export interface AgentInputDraft {
+  draftKey: string;
   textSource: ComposerTextSource;
   editText: (text: string) => void;
   replaceText: (text: string) => void;
@@ -387,6 +388,7 @@ export function useAgentInputDraft(input: UseAgentInputDraftInput): AgentInputDr
   ]);
 
   return {
+    draftKey,
     textSource,
     editText,
     replaceText,

@@ -567,6 +567,7 @@ export function WorkspaceDraftComposer({
         attachments={draftInput.attachments}
         attachmentScopeKeys={attachmentScopeKeys}
         onOpenWorkspaceAttachment={handleOpenWorkspaceAttachment}
+        cameraDraftKey={draftInput.draftKey}
         onChangeAttachments={draftInput.setAttachments}
         cwd={composerState.workingDir}
         clearDraft={draftInput.clear}

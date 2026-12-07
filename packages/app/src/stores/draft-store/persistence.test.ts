@@ -107,3 +107,22 @@ describe("draft persistence", () => {
     expect(drafts.text()).toBe("pending checkpoint");
   });
 });
+
+it("waits for an automatic write already in flight before acknowledging a camera result", async () => {
+  const write = Promise.withResolvers<void>();
+  const storage = createDraftPersistStorage<DraftState>({
+    getItem: () => null,
+    removeItem: () => {},
+    setItem: () => write.promise,
+  });
+  const automatic = storage.setItem("drafts", { state: { text: "photo" } });
+  let acknowledged = false;
+  const checkpoint = storage.checkpoint().then(() => {
+    return (acknowledged = true);
+  });
+  await Promise.resolve();
+  expect(acknowledged).toBe(false);
+  write.resolve();
+  await Promise.all([automatic, checkpoint]);
+  expect(acknowledged).toBe(true);
+});

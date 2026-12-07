@@ -1,0 +1,9 @@
+apply plugin: 'com.android.library'
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'sh.paseo.camera'
+version = '0.1.0'
+android {
+  namespace 'sh.paseo.camera'
+  defaultConfig { versionName "0.1.0" }
+}

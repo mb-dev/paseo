@@ -92,6 +92,10 @@ const draftPersistStorage = createDraftPersistStorage(
   createValidatedPersistStorage(AsyncStorage, PersistedDraftStoreSchema),
 );
 
+export function checkpointDraftPersistStorage(): Promise<void> {
+  return draftPersistStorage?.checkpoint() ?? Promise.resolve();
+}
+
 export function flushDraftPersistStorage(): Promise<void> {
   return draftPersistStorage?.flush() ?? Promise.resolve();
 }

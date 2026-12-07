@@ -9,6 +9,7 @@ export interface PersistenceScheduler {
 
 export interface DraftPersistStorage<T> extends PersistStorage<T> {
   flush: () => Promise<void>;
+  checkpoint: () => Promise<void>;
 }
 
 let nextSystemTimerId = 0;
@@ -61,16 +62,28 @@ export function createDraftPersistStorage<T>(
       timer = null;
     }
   };
-  const flush = async (): Promise<void> => {
+  let lastWrite = Promise.resolve();
+  const checkpoint = (): Promise<void> => {
     cancelTimer();
     const write = pending;
     pending = null;
     if (!write) {
-      return;
+      return lastWrite;
     }
     lastWriteAt = scheduler.now();
-    try {
+    const saving = (async () => {
       await storage.setItem(write.name, write.value);
+    })();
+    lastWrite = saving;
+    void saving.catch(() => {
+      // An explicit checkpoint can retry a failed write unless a newer change superseded it.
+      if (lastWrite === saving && !pending) pending = write;
+    });
+    return lastWrite;
+  };
+  const flush = async (): Promise<void> => {
+    try {
+      await checkpoint();
     } catch (error) {
       console.warn("[DraftStore] Failed to persist draft checkpoint", error);
     }
@@ -92,8 +105,10 @@ export function createDraftPersistStorage<T>(
       cancelTimer();
       pending = null;
       lastWriteAt = scheduler.now();
+      lastWrite = Promise.resolve();
       return storage.removeItem(name);
     },
+    checkpoint,
     flush,
   };
 }
