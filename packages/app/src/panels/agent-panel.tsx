@@ -1258,6 +1258,7 @@ const ChatAgentReadyContent = memo(function ChatAgentReadyContent({
   // Stabilize the agentInputDraft object identity so that memo(AgentComposerSection) can bail out
   // when only toast state changes (which does not affect any draft field).
   const {
+    draftKey,
     textSource,
     editText,
     replaceText,
@@ -1272,6 +1273,7 @@ const ChatAgentReadyContent = memo(function ChatAgentReadyContent({
   } = rawAgentInputDraft;
   const agentInputDraft = useMemo(
     (): AgentInputDraft => ({
+      draftKey,
       textSource,
       editText,
       replaceText,
@@ -1285,6 +1287,7 @@ const ChatAgentReadyContent = memo(function ChatAgentReadyContent({
       composerState,
     }),
     [
+      draftKey,
       textSource,
       editText,
       replaceText,
