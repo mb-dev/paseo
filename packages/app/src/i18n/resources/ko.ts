@@ -2396,6 +2396,7 @@ export const ko: TranslationResources = {
     },
   },
   realtimeVoice: {
+    captionYou: "나",
     actions: {
       mute: "실시간 음성 음소거",
       unmute: "실시간 음성 음소거 해제",

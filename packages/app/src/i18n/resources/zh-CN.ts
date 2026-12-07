@@ -2352,6 +2352,7 @@ export const zhCN: TranslationResources = {
     },
   },
   realtimeVoice: {
+    captionYou: "你",
     actions: {
       mute: "静音 realtime voice",
       unmute: "取消静音 realtime voice",

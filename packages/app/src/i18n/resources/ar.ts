@@ -2379,6 +2379,7 @@ export const ar: TranslationResources = {
     },
   },
   realtimeVoice: {
+    captionYou: "أنت",
     actions: {
       mute: "كتم صوت الوقت الحقيقي",
       unmute: "إلغاء كتم صوت الوقت الحقيقي",
