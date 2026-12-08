@@ -2634,6 +2634,31 @@ describe("voice turns in the stream reducer", () => {
     ]);
   });
 
+  it("a legacy voice notification saved without a turn id keeps its speaker", () => {
+    const rows = reduceStreamUpdate(
+      [],
+      {
+        type: "timeline",
+        provider: "codex",
+        item: {
+          type: "notification",
+          level: "info",
+          message: "Saved by the first voice build",
+          voiceTranscript: { speaker: "user" },
+        },
+      },
+      new Date("2026-01-01T00:00:00.000Z"),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      kind: "voice_turn",
+      speaker: "user",
+      text: "Saved by the first voice build",
+    });
+    const row = rows[0] as Extract<StreamItem, { kind: "voice_turn" }>;
+    expect(row.id).toBe(`voice-transcript:${row.voiceTurnId}`);
+  });
+
   it("a plain notification stays a notification and a voice-origin prompt keeps its origin", () => {
     const rows = reduceStreamUpdate(
       [],

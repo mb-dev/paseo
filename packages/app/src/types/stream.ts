@@ -1914,11 +1914,14 @@ function reduceTimelineEvent(
     case "notification": {
       // COMPAT(voiceTranscriptNotification): added in v0.19.4, remove after 2027-03-01
       // Chats saved by the previous build stored voice turns as notifications.
-      if (item.voiceTranscript?.turnId) {
+      // Rows saved before turn ids existed carry only the speaker; derive their row id.
+      if (item.voiceTranscript) {
         return appendVoiceTurn(state, {
           speaker: item.voiceTranscript.speaker,
           text: item.message,
-          turnId: item.voiceTranscript.turnId,
+          turnId:
+            item.voiceTranscript.turnId ??
+            createUniqueTimelineId(state, "voice", item.message, timestamp),
           timestamp,
           timelineCursor,
         });

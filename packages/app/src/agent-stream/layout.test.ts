@@ -294,6 +294,47 @@ describe("layoutStream", () => {
     expect(assistantRow.frameOrder).toBe("content-then-footer");
   });
 
+  it("keeps one footer on a turn when a voice caption without a turn id sits inside it", () => {
+    const assistant = assistantMessage("a1", 3, undefined, "turn-1");
+    const caption: StreamItem = {
+      kind: "voice_turn",
+      id: "voice-transcript:one",
+      speaker: "user",
+      text: "Also check the tests",
+      voiceTurnId: "one",
+      timestamp: timestamp(2),
+    };
+    const layout = layoutFor({
+      platform: "web",
+      tail: [
+        { ...userMessage("u1", 1), turnId: "turn-1" },
+        caption,
+        assistant,
+        userMessage("u2", 4),
+      ],
+      timingIds: [assistant.id],
+    });
+    expect(footerAssistantIds(layout)).toEqual([assistant.id]);
+  });
+
+  it("keeps the last turn's footer when a voice caption without a turn id follows it", () => {
+    const assistant = assistantMessage("a1", 2, undefined, "turn-1");
+    const caption: StreamItem = {
+      kind: "voice_turn",
+      id: "voice-transcript:one",
+      speaker: "assistant",
+      text: "Done.",
+      voiceTurnId: "one",
+      timestamp: timestamp(3),
+    };
+    const layout = layoutFor({
+      platform: "web",
+      tail: [{ ...userMessage("u1", 1), turnId: "turn-1" }, assistant, caption],
+      timingIds: [assistant.id],
+    });
+    expect(footerAssistantIds(layout)).toEqual([assistant.id]);
+  });
+
   it("keeps an accepted steer inline while its canonical turn is active", () => {
     const assistant = { ...assistantMessage("a1", 2), turnId: "turn-1" };
     const steer = { ...userMessage("u2", 3), turnId: "turn-1" };

@@ -32,7 +32,9 @@ export function buildGptVoiceContext(
     const message = contextItem(item);
     if (!message?.text) continue;
     const { role, text } = message;
-    const fromCall = item.type === "voice_turn";
+    // COMPAT(voiceTranscriptNotification): added in v0.19.4, remove after 2027-03-01
+    const fromCall =
+      item.type === "voice_turn" || (item.type === "notification" && !!item.voiceTranscript);
     const last = recent[0];
     if (last?.role === role && last.text === text && last.fromCall !== fromCall) {
       if (fromCall) continue;
@@ -62,6 +64,9 @@ function contextItem(item: AgentTimelineItem): GptVoiceHistoryItem | undefined {
   if (item.type === "user_message") return { role: "user", text: item.text.trim() };
   if (item.type === "assistant_message") return { role: "assistant", text: item.text.trim() };
   if (item.type === "voice_turn") return { role: item.speaker, text: item.text.trim() };
+  // COMPAT(voiceTranscriptNotification): added in v0.19.4, remove after 2027-03-01
+  if (item.type === "notification" && item.voiceTranscript)
+    return { role: item.voiceTranscript.speaker, text: item.message.trim() };
   return undefined;
 }
 

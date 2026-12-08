@@ -50,11 +50,19 @@ test("includes saved voice turns in the next call and excludes unrelated notices
     context([
       { type: "notification", level: "info", message: "Host restarted" },
       { type: "voice_turn", speaker: "assistant", text: "A previous voice turn", turnId: "t1" },
+    ]),
+  ).toMatchObject([{ role: "assistant", text: "A previous voice turn", fromCall: true }]);
+});
+
+test("still reads voice turns saved as notifications by the previous build", () => {
+  expect(
+    context([
+      { type: "notification", level: "info", message: "Host restarted" },
       {
         type: "notification",
         level: "info",
-        message: "Legacy voice turn",
-        voiceTranscript: { speaker: "user", turnId: "t0" },
+        message: "A previous voice turn",
+        voiceTranscript: { speaker: "assistant" },
       },
     ]),
   ).toMatchObject([{ role: "assistant", text: "A previous voice turn", fromCall: true }]);

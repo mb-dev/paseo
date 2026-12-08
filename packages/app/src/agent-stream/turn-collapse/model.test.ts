@@ -301,4 +301,29 @@ describe("collapseTurns", () => {
 
     expect(result.summaryRowsByHostId.get("u1")?.tools).toMatchObject({ commandCount: 3 });
   });
+
+  it("keeps a voice caption without a turn id inside the running turn it interrupts", () => {
+    const caption: StreamItem = {
+      kind: "voice_turn",
+      id: "voice-transcript:one",
+      speaker: "user",
+      text: "Also check the tests",
+      voiceTurnId: "one",
+      timestamp: at,
+    };
+    const items: StreamItem[] = [
+      { ...user("prompt"), turnId: "t1" },
+      { ...shell("call"), turnId: "t1" },
+      caption,
+      { ...reply("answer"), turnId: "t1" },
+    ];
+    const result = collapse(items);
+    // One summary for the one turn; the final reply stays outside it.
+    expect(ids(result.tail).filter((id) => id.startsWith("turn-summary:"))).toEqual([
+      "turn-summary:prompt",
+    ]);
+    expect(ids(result.tail).at(-1)).toBe("answer");
+    // Like a notification, the caption folds into the turn's summary with the rest of its work.
+    expect(result.hostIdByHiddenRowId.get("voice-transcript:one")).toBe("prompt");
+  });
 });
