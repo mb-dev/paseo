@@ -235,6 +235,8 @@ export interface AgentRunOptions {
   resumeFrom?: AgentPersistenceHandle;
   maxThinkingTokens?: number;
   clientMessageId?: string;
+  /** Daemon timeline metadata marking a prompt the voice model delegated; providers ignore it. */
+  origin?: "voice";
 }
 
 export interface AgentSteerOptions extends AgentRunOptions {
@@ -432,7 +434,13 @@ export interface PluginTimelineItem {
 }
 
 export type AgentTimelineItem =
-  | { type: "user_message"; text: string; messageId?: string; clientMessageId?: string }
+  | {
+      type: "user_message";
+      text: string;
+      messageId?: string;
+      clientMessageId?: string;
+      origin?: "voice";
+    }
   | { type: "assistant_message"; text: string; messageId?: string }
   | { type: "reasoning"; text: string }
   | ToolCallTimelineItem
@@ -442,8 +450,10 @@ export type AgentTimelineItem =
       type: "notification";
       level: "info" | "warning" | "error";
       message: string;
+      // COMPAT(voiceTranscriptNotification): added in v0.19.4, remove after 2027-03-01
       voiceTranscript?: { speaker: "user" | "assistant"; turnId?: string };
     }
+  | { type: "voice_turn"; speaker: "user" | "assistant"; text: string; turnId: string }
   | CompactionTimelineItem
   | PluginTimelineItem
   | ProviderSwitchTimelineItem;

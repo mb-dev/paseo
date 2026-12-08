@@ -1587,10 +1587,10 @@ export class Session {
             ),
           saveGptVoiceTranscript: async (agentId, { role, text, turnId }) => {
             await this.agentManager.appendTimelineItem(agentId, {
-              type: "notification",
-              level: "info",
-              message: text,
-              voiceTranscript: { speaker: role, turnId },
+              type: "voice_turn",
+              speaker: role,
+              text,
+              turnId,
             });
           },
           runVoiceRequest: async (agentId, text, reportProgress, startSignal) => {
@@ -1603,7 +1603,11 @@ export class Session {
               { agentId, replayState: false },
             );
             try {
-              const result = await this.agentManager.runAgent(agentId, text, { startSignal });
+              const result = await this.agentManager.runAgent(agentId, text, {
+                startSignal,
+                clientMessageId: uuidv4(),
+                origin: "voice",
+              });
               return result.canceled ? "The agent turn was canceled." : result.finalText;
             } finally {
               unsubscribe();

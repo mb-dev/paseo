@@ -49,14 +49,15 @@ test("includes saved voice turns in the next call and excludes unrelated notices
   expect(
     context([
       { type: "notification", level: "info", message: "Host restarted" },
+      { type: "voice_turn", speaker: "assistant", text: "A previous voice turn", turnId: "t1" },
       {
         type: "notification",
         level: "info",
-        message: "A previous voice turn",
-        voiceTranscript: { speaker: "assistant" },
+        message: "Legacy voice turn",
+        voiceTranscript: { speaker: "user", turnId: "t0" },
       },
     ]),
-  ).toMatchObject([{ role: "assistant", text: "A previous voice turn" }]);
+  ).toMatchObject([{ role: "assistant", text: "A previous voice turn", fromCall: true }]);
 });
 
 test("coalesces changes and stops emitting after the call is aborted", async () => {
@@ -97,12 +98,7 @@ test("coalesces changes and stops emitting after the call is aborted", async () 
 test("sends only new chat entries on refresh and replaces history after a rewind", () => {
   const history = context([
     { type: "user_message", text: "First prompt" },
-    {
-      type: "notification",
-      level: "info",
-      message: "Live reply",
-      voiceTranscript: { speaker: "assistant" },
-    },
+    { type: "voice_turn", speaker: "assistant", text: "Live reply", turnId: "t1" },
     { type: "assistant_message", text: "Final agent result" },
   ]);
   const previous = { ...emptyBriefing, sequence: 1 };

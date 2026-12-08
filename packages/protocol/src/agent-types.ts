@@ -456,6 +456,7 @@ export type AgentTimelineItem =
       messageId?: string;
       clientMessageId?: string;
       images?: UploadedImage[];
+      origin?: "voice";
     }
   | { type: "assistant_message"; text: string; messageId?: string }
   | { type: "reasoning"; text: string }
@@ -466,8 +467,10 @@ export type AgentTimelineItem =
       type: "notification";
       level: "info" | "warning" | "error";
       message: string;
+      // COMPAT(voiceTranscriptNotification): added in v0.19.4, remove after 2027-03-01
       voiceTranscript?: { speaker: "user" | "assistant"; turnId?: string };
     }
+  | { type: "voice_turn"; speaker: "user" | "assistant"; text: string; turnId: string }
   | CompactionTimelineItem
   | PluginTimelineItem
   | ProviderSwitchTimelineItem;

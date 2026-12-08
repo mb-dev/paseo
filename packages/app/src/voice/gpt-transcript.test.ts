@@ -80,17 +80,17 @@ test("removes a completed turn from live captions while overlapping speech conti
     {
       type: "timeline",
       provider: "codex",
-      item: {
-        type: "notification",
-        level: "info",
-        message: "Yes",
-        voiceTranscript: { speaker: "user", turnId: "one" },
-      },
+      item: { type: "voice_turn", speaker: "user", text: "Yes", turnId: "one" },
     },
     new Date(),
   );
   const savedIds = new Set(saved.map((row) => row.id));
-  expect(saved[0].id).toBe("voice-transcript:one");
+  expect(saved[0]).toMatchObject({ kind: "voice_turn", id: "voice-transcript:one" });
+  expect(appendVoiceCaptionRows([], new Set(), captions, true)[0]).toMatchObject({
+    kind: "voice_turn",
+    id: saved[0].id,
+    speaker: "user",
+  });
   expect(appendVoiceCaptionRows([], new Set(), next, true)).toHaveLength(2);
   expect(appendVoiceCaptionRows([], savedIds, next, true).map((row) => row.id)).toEqual([
     "voice-transcript:two",

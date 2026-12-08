@@ -101,12 +101,11 @@ export function appendVoiceCaptionRows(
     if (saved.has(id)) continue;
     rows.push({
       id,
-      kind: "notification",
-      sourceType: "notification",
-      level: "info",
+      kind: "voice_turn",
       timestamp: caption.startedAt,
-      message: caption.text,
-      voiceTranscript: { speaker: caption.speaker, turnId: caption.id },
+      speaker: caption.speaker,
+      text: caption.text,
+      voiceTurnId: caption.id,
     });
   }
   return rows.length ? [...head, ...rows] : head;

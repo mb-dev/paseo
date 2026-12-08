@@ -36,6 +36,7 @@ import {
   SpeakMessage,
   UserMessage,
   Notification,
+  VoiceTurn,
   ToolCall,
   TodoListCard,
   CompactionMarker,
@@ -548,8 +549,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
       const ids = new Set<string>();
       if (hasCaptions) {
         for (const items of [effectiveStreamItems, retainedHead ?? EMPTY_STREAM_HEAD]) {
-          for (const item of items)
-            if (item.kind === "notification" && item.voiceTranscript?.turnId) ids.add(item.id);
+          for (const item of items) if (item.kind === "voice_turn") ids.add(item.id);
         }
       }
       return ids;
@@ -783,6 +783,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
               item.clientMessageId !== undefined &&
               pendingClientMessageIds.has(item.clientMessageId)
             }
+            origin={item.origin}
           />
         );
       },
@@ -992,16 +993,21 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
           case "turn_summary":
             return <TurnSummaryLine item={item} onExpandedChange={setTurnExpanded} />;
 
-          case "notification": {
-            const message = item.voiceTranscript
-              ? t("realtimeVoice.savedTranscript", {
-                  speaker:
-                    item.voiceTranscript.speaker === "user" ? t("realtimeVoice.captionYou") : "GPT",
-                  text: item.message,
-                })
-              : item.message;
-            return <Notification level={item.level} message={message} />;
-          }
+          case "notification":
+            return <Notification level={item.level} message={item.message} />;
+
+          case "voice_turn":
+            return (
+              <VoiceTurn
+                speaker={item.speaker}
+                label={
+                  item.speaker === "user"
+                    ? t("realtimeVoice.captionYou")
+                    : t("realtimeVoice.captionAssistant")
+                }
+                text={item.text}
+              />
+            );
 
           case "todo_list":
             return <TodoListCard items={item.items} activity={item.activity} />;

@@ -2418,7 +2418,7 @@ export const ru: TranslationResources = {
     },
   },
   realtimeVoice: {
-    savedTranscript: "Голос · {{speaker}}: {{text}}",
+    captionAssistant: "Голос",
     captionYou: "Вы",
     actions: {
       cancelWork: "Отменить работу",

@@ -2376,7 +2376,7 @@ export const ar: TranslationResources = {
     },
   },
   realtimeVoice: {
-    savedTranscript: "صوت · {{speaker}}: {{text}}",
+    captionAssistant: "صوت",
     captionYou: "أنت",
     actions: {
       cancelWork: "إلغاء المهمة",

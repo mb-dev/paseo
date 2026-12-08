@@ -32,7 +32,7 @@ export function buildGptVoiceContext(
     const message = contextItem(item);
     if (!message?.text) continue;
     const { role, text } = message;
-    const fromCall = item.type === "notification";
+    const fromCall = item.type === "voice_turn";
     const last = recent[0];
     if (last?.role === role && last.text === text && last.fromCall !== fromCall) {
       if (fromCall) continue;
@@ -61,8 +61,7 @@ export function getGptVoiceBriefingUpdate(previous: GptVoiceBriefing, next: GptV
 function contextItem(item: AgentTimelineItem): GptVoiceHistoryItem | undefined {
   if (item.type === "user_message") return { role: "user", text: item.text.trim() };
   if (item.type === "assistant_message") return { role: "assistant", text: item.text.trim() };
-  if (item.type === "notification" && item.voiceTranscript)
-    return { role: item.voiceTranscript.speaker, text: item.message.trim() };
+  if (item.type === "voice_turn") return { role: item.speaker, text: item.text.trim() };
   return undefined;
 }
 

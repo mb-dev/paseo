@@ -38,6 +38,7 @@ function sourceTimelineItem(item: StreamItem): AgentTimelineItem | null {
         text: item.text,
         ...(item.messageId ? { messageId: item.messageId } : {}),
         ...(item.clientMessageId ? { clientMessageId: item.clientMessageId } : {}),
+        ...(item.origin ? { origin: item.origin } : {}),
       };
     case "assistant_message":
       return {
@@ -57,6 +58,13 @@ function sourceTimelineItem(item: StreamItem): AgentTimelineItem | null {
       return item.sourceType === "error"
         ? { type: "error", message: item.message }
         : { type: "notification", level: item.level, message: item.message };
+    case "voice_turn":
+      return {
+        type: "voice_turn",
+        speaker: item.speaker,
+        text: item.text,
+        turnId: item.voiceTurnId,
+      };
     case "compaction":
       return {
         type: "compaction",

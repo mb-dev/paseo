@@ -2408,7 +2408,7 @@ export const en = {
     },
   },
   realtimeVoice: {
-    savedTranscript: "Voice · {{speaker}}: {{text}}",
+    captionAssistant: "Voice",
     captionYou: "You",
     actions: {
       cancelWork: "Cancel work",

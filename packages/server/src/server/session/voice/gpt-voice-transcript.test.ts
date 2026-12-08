@@ -35,3 +35,12 @@ test("continues saving later turns if a timeline write fails", async () => {
   await vi.waitFor(() => expect(append).toHaveBeenCalledTimes(2));
   expect(onError).toHaveBeenCalledOnce();
 });
+
+test("reports each saved turn with its role, text and turn id for voice_turn rows", async () => {
+  const append = vi.fn().mockResolvedValue(undefined);
+  const receive = captureGptVoiceTranscript(append, vi.fn());
+  receive(turn("x", "assistant", "  Done.  "));
+  await vi.waitFor(() => expect(append).toHaveBeenCalledOnce());
+  expect(append.mock.calls[0][0]).toMatchObject({ role: "assistant", turnId: "x" });
+  expect(append.mock.calls[0][0].text.trim()).toBe("Done.");
+});

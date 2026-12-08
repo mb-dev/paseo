@@ -865,6 +865,7 @@ export const AgentTimelineItemPayloadSchema: z.ZodType<AgentTimelineItem, unknow
     messageId: z.string().optional(),
     clientMessageId: z.string().optional(),
     images: z.array(UploadedImageSchema).optional(),
+    origin: z.literal("voice").optional(),
   }),
   z.object({
     type: z.literal("assistant_message"),
@@ -896,9 +897,16 @@ export const AgentTimelineItemPayloadSchema: z.ZodType<AgentTimelineItem, unknow
     type: z.literal("notification"),
     level: z.enum(["info", "warning", "error"]),
     message: z.string(),
+    // COMPAT(voiceTranscriptNotification): added in v0.19.4, remove after 2027-03-01
     voiceTranscript: z
       .object({ speaker: z.enum(["user", "assistant"]), turnId: z.string().optional() })
       .optional(),
+  }),
+  z.object({
+    type: z.literal("voice_turn"),
+    speaker: z.enum(["user", "assistant"]),
+    text: z.string(),
+    turnId: z.string(),
   }),
   z.object({
     type: z.literal("compaction"),

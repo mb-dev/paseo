@@ -2402,7 +2402,7 @@ export const ja: TranslationResources = {
     },
   },
   realtimeVoice: {
-    savedTranscript: "音声 · {{speaker}}: {{text}}",
+    captionAssistant: "音声",
     captionYou: "あなた",
     actions: {
       cancelWork: "作業を中止",

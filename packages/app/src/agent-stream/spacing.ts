@@ -29,6 +29,9 @@ export function getGapBetweenStreamItems(
   if (isUserMessageItem(item) && isUserMessageItem(belowItem)) {
     return SPACING[1];
   }
+  if (item.kind === "voice_turn" && belowItem.kind === "voice_turn") {
+    return SPACING[1];
+  }
   if (isUserMessageItem(item)) {
     return SPACING[4];
   }

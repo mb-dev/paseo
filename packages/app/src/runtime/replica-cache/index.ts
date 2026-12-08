@@ -137,6 +137,7 @@ const StoredTimelineItemSchema = z.discriminatedUnion("kind", [
     clientMessageId: z.string().optional(),
     messageId: z.string().optional(),
     text: z.string(),
+    origin: z.literal("voice").optional(),
   }),
   z.strictObject({
     ...TimelineItemBaseShape,
@@ -163,11 +164,15 @@ const StoredTimelineItemSchema = z.discriminatedUnion("kind", [
     ...TimelineItemBaseShape,
     kind: z.literal("notification"),
     sourceType: z.enum(["error", "notification"]),
-    voiceTranscript: z
-      .object({ speaker: z.enum(["user", "assistant"]), turnId: z.string().optional() })
-      .optional(),
     level: z.enum(["info", "warning", "error"]),
     message: z.string(),
+  }),
+  z.strictObject({
+    ...TimelineItemBaseShape,
+    kind: z.literal("voice_turn"),
+    speaker: z.enum(["user", "assistant"]),
+    text: z.string(),
+    voiceTurnId: z.string(),
   }),
   z.strictObject({
     ...TimelineItemBaseShape,
@@ -530,6 +535,24 @@ function serializeProviderSwitchItem(
   };
 }
 
+function originField(origin: "voice" | undefined): { origin?: "voice" } {
+  return origin ? { origin } : {};
+}
+
+function voiceTurnFields(item: {
+  kind: "voice_turn";
+  speaker: "user" | "assistant";
+  text: string;
+  voiceTurnId: string;
+}) {
+  return {
+    kind: item.kind,
+    speaker: item.speaker,
+    text: item.text,
+    voiceTurnId: item.voiceTurnId,
+  };
+}
+
 function serializeTimelineItem(item: StreamItem): StoredTimelineItem | null {
   const base = timelineBase(item);
   switch (item.kind) {
@@ -540,6 +563,7 @@ function serializeTimelineItem(item: StreamItem): StoredTimelineItem | null {
         ...(item.clientMessageId ? { clientMessageId: item.clientMessageId } : {}),
         ...(item.messageId ? { messageId: item.messageId } : {}),
         text: item.text,
+        ...originField(item.origin),
       };
     case "assistant_message":
       return {
@@ -564,10 +588,11 @@ function serializeTimelineItem(item: StreamItem): StoredTimelineItem | null {
         ...base,
         kind: item.kind,
         sourceType: item.sourceType,
-        voiceTranscript: item.voiceTranscript,
         level: item.level,
         message: item.message,
       };
+    case "voice_turn":
+      return { ...base, ...voiceTurnFields(item) };
     case "compaction":
       return {
         ...base,
@@ -655,6 +680,21 @@ function deserializeProviderSwitchItem(
   };
 }
 
+function deserializeUserMessage(
+  base: { id: string; timestamp: Date; turnId?: string; timelineCursor?: TimelinePosition },
+  item: Extract<StoredTimelineItem, { kind: "user_message" }>,
+): StreamItem {
+  return {
+    ...base,
+    id: storedUserMessageRowId(item),
+    kind: item.kind,
+    ...(item.clientMessageId ? { clientMessageId: item.clientMessageId } : {}),
+    ...(item.messageId ? { messageId: item.messageId } : {}),
+    text: item.text,
+    ...originField(item.origin),
+  };
+}
+
 function deserializeBuiltinTimelineItem(
   item: Exclude<StoredTimelineItem, { kind: "plugin" }>,
 ): StreamItem {
@@ -666,14 +706,7 @@ function deserializeBuiltinTimelineItem(
   };
   switch (item.kind) {
     case "user_message":
-      return {
-        ...base,
-        id: storedUserMessageRowId(item),
-        kind: item.kind,
-        ...(item.clientMessageId ? { clientMessageId: item.clientMessageId } : {}),
-        ...(item.messageId ? { messageId: item.messageId } : {}),
-        text: item.text,
-      };
+      return deserializeUserMessage(base, item);
     case "assistant_message":
       return {
         ...base,
@@ -697,10 +730,11 @@ function deserializeBuiltinTimelineItem(
         ...base,
         kind: item.kind,
         sourceType: item.sourceType,
-        voiceTranscript: item.voiceTranscript,
         level: item.level,
         message: item.message,
       };
+    case "voice_turn":
+      return { ...base, ...voiceTurnFields(item) };
     case "compaction":
       return {
         ...base,

@@ -2432,7 +2432,7 @@ export const fr: TranslationResources = {
     },
   },
   realtimeVoice: {
-    savedTranscript: "Voix · {{speaker}} : {{text}}",
+    captionAssistant: "Voix",
     captionYou: "Vous",
     actions: {
       cancelWork: "Annuler la tâche",

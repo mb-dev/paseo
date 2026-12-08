@@ -2349,7 +2349,7 @@ export const zhCN: TranslationResources = {
     },
   },
   realtimeVoice: {
-    savedTranscript: "语音 · {{speaker}}：{{text}}",
+    captionAssistant: "语音",
     captionYou: "你",
     actions: {
       cancelWork: "取消任务",
