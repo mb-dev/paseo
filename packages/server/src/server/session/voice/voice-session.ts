@@ -1,4 +1,5 @@
-import { watchGptVoiceBriefings, type GptVoiceBriefing } from "./gpt-voice-context.js";
+import type { GptVoiceBriefing } from "./gpt-voice-context.js";
+import type { GptVoiceAgentEvent } from "./gpt-voice-bridge.js";
 import { captureGptVoiceTranscript, type SavedVoiceTurn } from "./gpt-voice-transcript.js";
 import { openDirectGptLive, openGptLive, type GptLiveCallbacks } from "./gpt-live.js";
 import { v4 as uuidv4 } from "uuid";
@@ -132,14 +133,13 @@ export interface VoiceSessionHost {
   ): Promise<ManagedAgent>;
   gptLiveEnabled?: () => boolean;
   readGptVoiceContext?: (agentId: string) => Promise<GptVoiceBriefing>;
-  watchGptVoiceContext?: (agentId: string, changed: () => void) => () => void;
-  saveGptVoiceTranscript?: (agentId: string, item: SavedVoiceTurn) => Promise<void>;
-  runVoiceRequest?: (
+  subscribeGptVoiceAgent?: (
     agentId: string,
-    text: string,
-    reportProgress: () => void,
-    startSignal: AbortSignal,
-  ) => Promise<string>;
+    listener: (event: GptVoiceAgentEvent) => void,
+  ) => () => void;
+  saveGptVoiceTranscript?: (agentId: string, item: SavedVoiceTurn) => Promise<void>;
+  /** Hands a spoken request to the agent without replacing a running turn. */
+  submitVoiceRequest?: (agentId: string, text: string) => Promise<"sent" | "busy">;
   sendSpokenInput(agentId: string, text: string): Promise<void>;
   interruptAgentIfRunning(agentId: string): Promise<void>;
   hasActiveAgentRun(agentId: string | null): boolean;
@@ -190,7 +190,6 @@ export class VoiceSession {
 
   private liveCall: {
     close(): void;
-    cancelPendingWork(interrupt: () => Promise<void>): Promise<void>;
     append?(audio: string, format: string): void;
   } | null = null;
   private liveController: AbortController | null = null;
@@ -392,10 +391,15 @@ export class VoiceSession {
         controller.signal.throwIfAborted();
         if (this.liveController !== controller) throw new Error("Voice call was superseded");
         const callbacks: GptLiveCallbacks = {
-          delegate: async (text, reportProgress, startSignal) => {
-            if (controller.signal.aborted || !this.host.runVoiceRequest)
+          submit: async (text) => {
+            if (controller.signal.aborted || !this.host.submitVoiceRequest)
               throw new Error("Voice call ended");
-            return this.host.runVoiceRequest(id, text, reportProgress, startSignal);
+            return this.host.submitVoiceRequest(id, text);
+          },
+          subscribe: (listener) => this.host.subscribeGptVoiceAgent?.(id, listener) ?? (() => {}),
+          readBriefing: async () => {
+            if (!this.host.readGptVoiceContext) throw new Error("Chat context is unavailable");
+            return this.host.readGptVoiceContext(id);
           },
           play: (pcm) =>
             this.host.emit({
@@ -447,7 +451,6 @@ export class VoiceSession {
           call.close();
           throw new Error("Voice call ended");
         }
-        this.watchLiveChat(id, call.updateBriefing, controller.signal);
         this.liveCall = call;
         this.voiceModeAgentId = id;
         this.isVoiceMode = true;
@@ -468,23 +471,6 @@ export class VoiceSession {
           ...(sdpAnswer ? { sdpAnswer } : {}),
         },
       });
-  }
-
-  private watchLiveChat(
-    agentId: string,
-    update: (briefing: GptVoiceBriefing) => void,
-    signal: AbortSignal,
-  ): void {
-    const { readGptVoiceContext, watchGptVoiceContext } = this.host;
-    if (!readGptVoiceContext || !watchGptVoiceContext) return;
-    watchGptVoiceBriefings({
-      subscribe: (changed) => watchGptVoiceContext(agentId, changed),
-      read: () => readGptVoiceContext(agentId),
-      update,
-      signal,
-      onError: (err) =>
-        this.sessionLogger.warn({ err }, "Could not refresh GPT voice chat context"),
-    });
   }
 
   /**
@@ -1274,12 +1260,7 @@ export class VoiceSession {
     if (this.isVoiceMode && this.voiceModeAgentId) {
       try {
         const agentId = this.voiceModeAgentId;
-        const interrupt = () => this.host.interruptAgentIfRunning(agentId);
-        if (this.liveCall) {
-          await this.liveCall.cancelPendingWork(interrupt);
-        } else {
-          await interrupt();
-        }
+        await this.host.interruptAgentIfRunning(agentId);
       } catch (error) {
         const message = `Voice interruption failed: ${getErrorMessage(error)}`;
         this.emit({

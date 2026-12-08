@@ -107,6 +107,7 @@ import {
   loadAgentHistory,
 } from "./agent/agent-loading.js";
 import {
+  AgentTurnBusyError,
   sendPromptToAgent,
   waitForAgentRunStartWithTimeout,
   unarchiveAgentState,
@@ -1558,28 +1559,49 @@ export class Session {
               state: pending ? "awaiting approval" : runState,
             };
           },
-          watchGptVoiceContext: (agentId, changed) =>
+          subscribeGptVoiceAgent: (agentId, listener) =>
             this.agentManager.subscribe(
               (update) => {
-                if (update.type === "timeline_retirement") changed();
+                if (update.type === "timeline_retirement") {
+                  listener({ type: "timeline_retirement" });
+                  return;
+                }
                 if (update.type !== "agent_stream") return;
-                switch (update.event.type) {
+                const { event } = update;
+                switch (event.type) {
                   case "turn_started":
                   case "turn_completed":
                   case "turn_failed":
                   case "turn_canceled":
-                  case "permission_requested":
                   case "permission_resolved":
-                    changed();
+                    listener({ type: event.type });
+                    break;
+                  case "permission_requested":
+                    listener({
+                      type: "permission_requested",
+                      name: event.request.name,
+                      title: event.request.title,
+                    });
                     break;
                   case "timeline":
-                    if (
-                      update.seq &&
-                      (update.event.item.type === "user_message" ||
-                        (update.event.item.type === "assistant_message" &&
-                          !this.hasActiveAgentRun(agentId)))
-                    )
-                      changed();
+                    if (update.seq === undefined) break;
+                    listener({
+                      type: "timeline",
+                      seq: update.seq,
+                      epoch: update.epoch,
+                      retirementCount: update.retirementCount,
+                      item: {
+                        type: event.item.type,
+                        ...(event.item.type === "assistant_message" ||
+                        event.item.type === "user_message"
+                          ? { text: event.item.text, messageId: event.item.messageId }
+                          : {}),
+                        ...(event.item.type === "user_message" && event.item.origin
+                          ? { origin: event.item.origin }
+                          : {}),
+                        ...(event.item.type === "tool_call" ? { status: event.item.status } : {}),
+                      },
+                    });
                     break;
                 }
               },
@@ -1593,27 +1615,41 @@ export class Session {
               turnId,
             });
           },
-          runVoiceRequest: async (agentId, text, reportProgress, startSignal) => {
-            const unsubscribe = this.agentManager.subscribe(
-              (update) => {
-                if (update.type !== "agent_stream" || update.event.type !== "timeline") return;
-                const item = update.event.item;
-                if (item.type === "tool_call" && item.status === "running") reportProgress();
-              },
-              { agentId, replayState: false },
-            );
+          submitVoiceRequest: async (agentId, text) => {
+            await this.prepareAgentMessage(agentId, text);
             try {
-              const result = await this.agentManager.runAgent(agentId, text, {
-                startSignal,
-                clientMessageId: uuidv4(),
-                origin: "voice",
+              const result = await sendPromptToAgent({
+                agentMessages: this.agentMessages,
+                agentManager: this.agentManager,
+                agentStorage: this.agentStorage,
+                agentId,
+                prompt: text,
+                text,
+                messageId: uuidv4(),
+                // A spoken request joins the running turn or waits; it never replaces it.
+                activeTurnBehavior: "steer",
+                replaceRunning: false,
+                clearPendingPermissions: true,
+                runOptions: { origin: "voice" },
+                logger: this.sessionLogger,
               });
-              return result.canceled ? "The agent turn was canceled." : result.finalText;
-            } finally {
-              unsubscribe();
+              if (result.disposition === "queued") {
+                throw new Error("Voice request was queued by the daemon");
+              }
+              if (result.disposition === "turn_started") {
+                await waitForAgentRunStartWithTimeout(
+                  this.agentManager,
+                  agentId,
+                  result.started,
+                  this.delivery.requestSignal,
+                );
+              }
+              return "sent";
+            } catch (error) {
+              if (error instanceof AgentTurnBusyError) return "busy";
+              throw error;
             }
           },
-
           sendSpokenInput: async (agentId, text) => {
             await this.handleSendAgentMessage(
               agentId,

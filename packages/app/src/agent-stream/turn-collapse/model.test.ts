@@ -323,7 +323,13 @@ describe("collapseTurns", () => {
       "turn-summary:prompt",
     ]);
     expect(ids(result.tail).at(-1)).toBe("answer");
-    // Like a notification, the caption folds into the turn's summary with the rest of its work.
-    expect(result.hostIdByHiddenRowId.get("voice-transcript:one")).toBe("prompt");
+    // What the user said stays visible beside the one summary, like a compaction marker.
+    expect(ids(result.tail)).toEqual([
+      "prompt",
+      "turn-summary:prompt",
+      "voice-transcript:one",
+      "answer",
+    ]);
+    expect(result.hostIdByHiddenRowId.has("voice-transcript:one")).toBe(false);
   });
 });
