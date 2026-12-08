@@ -107,6 +107,7 @@ import {
   loadAgentHistory,
 } from "./agent/agent-loading.js";
 import {
+  AgentTurnBusyError,
   sendPromptToAgent,
   waitForAgentRunStartWithTimeout,
   unarchiveAgentState,
@@ -1559,58 +1560,97 @@ export class Session {
               state: pending ? "awaiting approval" : runState,
             };
           },
-          watchGptVoiceContext: (agentId, changed) =>
+          subscribeGptVoiceAgent: (agentId, listener) =>
             this.agentManager.subscribe(
               (update) => {
-                if (update.type === "timeline_retirement") changed();
+                if (update.type === "timeline_retirement") {
+                  listener({ type: "timeline_retirement" });
+                  return;
+                }
                 if (update.type !== "agent_stream") return;
-                switch (update.event.type) {
+                const { event } = update;
+                switch (event.type) {
                   case "turn_started":
                   case "turn_completed":
                   case "turn_failed":
                   case "turn_canceled":
-                  case "permission_requested":
                   case "permission_resolved":
-                    changed();
+                    listener({ type: event.type });
+                    break;
+                  case "permission_requested":
+                    listener({
+                      type: "permission_requested",
+                      name: event.request.name,
+                      title: event.request.title,
+                    });
                     break;
                   case "timeline":
-                    if (
-                      update.seq &&
-                      (update.event.item.type === "user_message" ||
-                        (update.event.item.type === "assistant_message" &&
-                          !this.hasActiveAgentRun(agentId)))
-                    )
-                      changed();
+                    if (update.seq === undefined) break;
+                    listener({
+                      type: "timeline",
+                      seq: update.seq,
+                      epoch: update.epoch,
+                      retirementCount: update.retirementCount,
+                      item: {
+                        type: event.item.type,
+                        ...(event.item.type === "assistant_message" ||
+                        event.item.type === "user_message"
+                          ? { text: event.item.text, messageId: event.item.messageId }
+                          : {}),
+                        ...(event.item.type === "user_message" && event.item.origin
+                          ? { origin: event.item.origin }
+                          : {}),
+                        ...(event.item.type === "tool_call" ? { status: event.item.status } : {}),
+                      },
+                    });
                     break;
                 }
               },
               { agentId, replayState: false },
             ),
-          saveGptVoiceTranscript: async (agentId, { role, text }) => {
+          saveGptVoiceTranscript: async (agentId, { role, text, turnId }) => {
             await this.agentManager.appendTimelineItem(agentId, {
-              type: "notification",
-              level: "info",
-              message: text,
-              voiceTranscript: { speaker: role },
+              type: "voice_turn",
+              speaker: role,
+              text,
+              turnId,
             });
           },
-          runVoiceRequest: async (agentId, text, reportProgress, startSignal) => {
-            const unsubscribe = this.agentManager.subscribe(
-              (update) => {
-                if (update.type !== "agent_stream" || update.event.type !== "timeline") return;
-                const item = update.event.item;
-                if (item.type === "tool_call" && item.status === "running") reportProgress();
-              },
-              { agentId, replayState: false },
-            );
+          submitVoiceRequest: async (agentId, text, callSignal) => {
+            await this.prepareAgentMessage(agentId, text);
             try {
-              const result = await this.agentManager.runAgent(agentId, text, { startSignal });
-              return result.canceled ? "The agent turn was canceled." : result.finalText;
-            } finally {
-              unsubscribe();
+              const result = await sendPromptToAgent({
+                agentMessages: this.agentMessages,
+                agentManager: this.agentManager,
+                agentStorage: this.agentStorage,
+                agentId,
+                prompt: text,
+                text,
+                messageId: uuidv4(),
+                // A spoken request joins the running turn or waits; it never replaces it.
+                activeTurnBehavior: "steer",
+                replaceRunning: false,
+                clearPendingPermissions: true,
+                runOptions: { origin: "voice" },
+                logger: this.sessionLogger,
+              });
+              if (result.disposition === "queued") {
+                throw new Error("Voice request was queued by the daemon");
+              }
+              if (result.disposition === "turn_started") {
+                await waitForAgentRunStartWithTimeout(
+                  this.agentManager,
+                  agentId,
+                  result.started,
+                  callSignal,
+                );
+              }
+              return "sent";
+            } catch (error) {
+              if (error instanceof AgentTurnBusyError) return "busy";
+              throw error;
             }
           },
-
           sendSpokenInput: async (agentId, text) => {
             await this.handleSendAgentMessage(
               agentId,
@@ -1772,12 +1812,13 @@ export class Session {
   }
 
   // COMPAT(timelineItemCapabilities): plugin items added in v0.8.0, notifications in v0.7.2,
-  // provider switches in v0.18.0. Remove each gate after its client floor advances.
+  // provider switches in v0.18.0, voice turns in v0.19.4. Remove each gate after its client floor advances.
   private supportsTimelineItem(item: { type: string }, source?: object): boolean {
     let capability: ClientCapability;
     if (item.type === "notification") capability = CLIENT_CAPS.timelineNotifications;
     else if (item.type === "plugin") capability = CLIENT_CAPS.pluginTimelineItems;
     else if (item.type === "provider_switch") capability = CLIENT_CAPS.timelineProviderSwitches;
+    else if (item.type === "voice_turn") capability = CLIENT_CAPS.timelineVoiceTurns;
     else return true;
     return source ? this.supportsForSource(capability, source) : this.supports(capability);
   }

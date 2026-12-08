@@ -36,6 +36,7 @@ import {
   SpeakMessage,
   UserMessage,
   Notification,
+  VoiceTurn,
   ToolCall,
   TodoListCard,
   CompactionMarker,
@@ -75,6 +76,8 @@ import {
   useAgentUserMessageExpansion,
 } from "@/components/user-message/expansion-context";
 import { ToolCallSheetProvider } from "@/components/tool-call-sheet";
+import { useVoiceCaptions } from "@/contexts/voice-context";
+import { appendVoiceCaptionRows } from "@/voice/gpt-transcript";
 import { createStreamPresentation } from "./presentation";
 import { OverviewToolCallGroupView } from "@/tool-calls/detail-level/overview/view";
 import { IndentRail } from "@/components/indent-rail";
@@ -530,7 +533,37 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
     // When isActive flips back to true, the context change triggers a re-render and
     // the component reads the current (fresh) streamItems/streamHead from props.
     const effectiveStreamItems = useRetainedValue(streamItems, isActive);
-    const effectiveStreamHead = useRetainedValue(streamHead, isActive);
+    const retainedHead = useRetainedValue(streamHead, isActive);
+    const captions = useVoiceCaptions(
+      resolvedServerId,
+      agentId,
+      isActive && !isTimelineDetached && !readOnly,
+    );
+    const supportsVoiceTurnIds = useSessionStore(
+      (state) =>
+        state.sessions[resolvedServerId]?.serverInfo?.capabilities?.voice
+          ?.voiceTranscriptTurnIds === true,
+    );
+    const hasCaptions = captions.length > 0;
+    const savedVoiceIds = useMemo(() => {
+      const ids = new Set<string>();
+      if (hasCaptions) {
+        for (const items of [effectiveStreamItems, retainedHead ?? EMPTY_STREAM_HEAD]) {
+          for (const item of items) if (item.kind === "voice_turn") ids.add(item.id);
+        }
+      }
+      return ids;
+    }, [hasCaptions, effectiveStreamItems, retainedHead]);
+    const effectiveStreamHead = useMemo(
+      () =>
+        appendVoiceCaptionRows(
+          retainedHead ?? EMPTY_STREAM_HEAD,
+          savedVoiceIds,
+          captions,
+          supportsVoiceTurnIds,
+        ),
+      [retainedHead, savedVoiceIds, captions, supportsVoiceTurnIds],
+    );
     const effectiveTurnPresentation = useRetainedValue(turnPresentation, isActive);
     const isTurnActive = effectiveTurnPresentation.isActive;
     const presentStream = useMemo(() => createStreamPresentation(), []);
@@ -750,6 +783,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
               item.clientMessageId !== undefined &&
               pendingClientMessageIds.has(item.clientMessageId)
             }
+            origin={item.origin}
           />
         );
       },
@@ -959,16 +993,21 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
           case "turn_summary":
             return <TurnSummaryLine item={item} onExpandedChange={setTurnExpanded} />;
 
-          case "notification": {
-            const message = item.voiceTranscript
-              ? t("realtimeVoice.savedTranscript", {
-                  speaker:
-                    item.voiceTranscript.speaker === "user" ? t("realtimeVoice.captionYou") : "GPT",
-                  text: item.message,
-                })
-              : item.message;
-            return <Notification level={item.level} message={message} />;
-          }
+          case "notification":
+            return <Notification level={item.level} message={item.message} />;
+
+          case "voice_turn":
+            return (
+              <VoiceTurn
+                speaker={item.speaker}
+                label={
+                  item.speaker === "user"
+                    ? t("realtimeVoice.captionYou")
+                    : t("realtimeVoice.captionAssistant")
+                }
+                text={item.text}
+              />
+            );
 
           case "todo_list":
             return <TodoListCard items={item.items} activity={item.activity} />;

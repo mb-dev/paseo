@@ -856,12 +856,11 @@ describe("ReplicaCache", () => {
     const storage = new MemoryStorage();
     const writer = createCache(storage);
     const item: StreamItem = {
-      kind: "notification",
-      sourceType: "notification",
-      level: "info",
-      id: "voice-transcript-1",
-      message: "A completed voice reply",
-      voiceTranscript: { speaker: "assistant" },
+      kind: "voice_turn",
+      id: "voice-transcript:1",
+      speaker: "assistant",
+      text: "A completed voice reply",
+      voiceTurnId: "1",
       timestamp: new Date("2026-12-07T08:00:00.000Z"),
       timelineCursor: { epoch: "epoch-1", seq: 12, anchorSeq: 12 },
     };

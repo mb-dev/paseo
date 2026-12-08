@@ -2423,7 +2423,7 @@ export const ptBR: TranslationResources = {
     },
   },
   realtimeVoice: {
-    savedTranscript: "Voz · {{speaker}}: {{text}}",
+    captionAssistant: "Voz",
     captionYou: "Você",
     actions: {
       cancelWork: "Cancelar tarefa",

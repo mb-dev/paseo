@@ -90,6 +90,7 @@ export type StreamItem =
   | ToolCallItem
   | TodoListItem
   | NotificationItem
+  | VoiceTurnItem
   | CompactionItem
   | ProviderSwitchItem
   | PluginTimelineStreamItem
@@ -163,6 +164,8 @@ export interface UserMessageItem {
   timestamp: Date;
   images?: UserMessageImageAttachment[];
   attachments?: AgentAttachment[];
+  /** Set when the voice model delegated this prompt. */
+  origin?: "voice";
 }
 
 export interface UserMessageInput {
@@ -175,6 +178,7 @@ export interface UserMessageInput {
   timestamp: Date;
   images?: UserMessageImageAttachment[];
   attachments?: AgentAttachment[];
+  origin?: "voice";
 }
 
 export function createUserMessage(input: UserMessageInput): UserMessageItem {
@@ -195,6 +199,7 @@ export function createUserMessage(input: UserMessageInput): UserMessageItem {
     ...(input.attachments && input.attachments.length > 0
       ? { attachments: input.attachments }
       : {}),
+    ...(input.origin ? { origin: input.origin } : {}),
   };
 }
 
@@ -303,6 +308,20 @@ interface UserMessageProductionResult {
   matched: boolean;
 }
 
+function isSameUserMessage(existing: UserMessageItem, merged: UserMessageItem): boolean {
+  return (
+    existing.id === merged.id &&
+    existing.clientMessageId === merged.clientMessageId &&
+    existing.messageId === merged.messageId &&
+    existing.timelineCursor === merged.timelineCursor &&
+    existing.text === merged.text &&
+    existing.timestamp === merged.timestamp &&
+    existing.images === merged.images &&
+    existing.attachments === merged.attachments &&
+    existing.origin === merged.origin
+  );
+}
+
 function produceUserMessage(
   items: StreamItem[],
   incoming: UserMessageItem,
@@ -336,18 +355,10 @@ function produceUserMessage(
     images: presentation.images ?? fallback.images,
     clientMessageId: incoming.clientMessageId ?? existing.clientMessageId,
     messageId: incoming.messageId ?? existing.messageId,
+    origin: incoming.origin ?? existing.origin,
     ...advanceTimelinePosition(existing.timelineCursor, incoming.timelineCursor),
   });
-  if (
-    existing.id === merged.id &&
-    existing.clientMessageId === merged.clientMessageId &&
-    existing.messageId === merged.messageId &&
-    existing.timelineCursor === merged.timelineCursor &&
-    existing.text === merged.text &&
-    existing.timestamp === merged.timestamp &&
-    existing.images === merged.images &&
-    existing.attachments === merged.attachments
-  ) {
+  if (isSameUserMessage(existing, merged)) {
     return { items, index, message: existing, matched: true };
   }
   const next = [...items];
@@ -946,6 +957,10 @@ export function getAssistantReply(
 
 type NotificationLevel = "info" | "warning" | "error";
 
+export function voiceTranscriptRowId(turnId: string) {
+  return "voice-transcript:" + turnId;
+}
+
 export interface NotificationItem {
   kind: "notification";
   sourceType: "error" | "notification";
@@ -955,7 +970,18 @@ export interface NotificationItem {
   timestamp: Date;
   level: NotificationLevel;
   message: string;
-  voiceTranscript?: { speaker: "user" | "assistant" };
+}
+
+export interface VoiceTurnItem {
+  kind: "voice_turn";
+  id: string;
+  timelineCursor?: TimelinePosition;
+  turnId?: string;
+  timestamp: Date;
+  speaker: "user" | "assistant";
+  text: string;
+  /** The voice call's turn id; the row id is derived from it. */
+  voiceTurnId: string;
 }
 
 export interface CompactionItem {
@@ -1086,6 +1112,7 @@ function appendUserMessage(
   timelineCursor?: TimelinePosition,
   turnId?: string,
   images?: UserMessageImageAttachment[],
+  origin?: "voice",
 ): StreamItem[] {
   const { chunk, hasContent } = normalizeChunk(text);
   const hasImages = Boolean(images && images.length > 0);
@@ -1103,6 +1130,7 @@ function appendUserMessage(
     text: chunk,
     images,
     timestamp,
+    origin,
   });
   return upsertUserMessage(state, nextItem);
 }
@@ -1465,6 +1493,34 @@ function appendNotification(state: StreamItem[], entry: NotificationItem): Strea
   return [...state, entry];
 }
 
+function appendVoiceTurn(
+  state: StreamItem[],
+  input: {
+    speaker: "user" | "assistant";
+    text: string;
+    turnId: string;
+    timestamp: Date;
+    timelineCursor?: TimelinePosition;
+  },
+): StreamItem[] {
+  const entry: VoiceTurnItem = {
+    kind: "voice_turn",
+    id: voiceTranscriptRowId(input.turnId),
+    ...(input.timelineCursor ? { timelineCursor: input.timelineCursor } : {}),
+    timestamp: input.timestamp,
+    speaker: input.speaker,
+    text: input.text,
+    voiceTurnId: input.turnId,
+  };
+  const index = state.findIndex((existing) => existing.id === entry.id);
+  if (index >= 0) {
+    const next = [...state];
+    next[index] = entry;
+    return next;
+  }
+  return [...state, entry];
+}
+
 function appendPluginTimelineItem(
   state: StreamItem[],
   item: Extract<AgentTimelineItem, { type: "plugin" }>,
@@ -1816,6 +1872,7 @@ function reduceTimelineEvent(
         timelineCursor,
         event.turnId,
         toDaemonUploadedImageAttachments(item.images),
+        item.origin,
       );
     case "assistant_message":
       return appendAssistantMessage(
@@ -1855,6 +1912,20 @@ function reduceTimelineEvent(
       return appendNotification(state, notification);
     }
     case "notification": {
+      // COMPAT(voiceTranscriptNotification): added in v0.19.4, remove after 2027-03-01
+      // Chats saved by the previous build stored voice turns as notifications.
+      // Rows saved before turn ids existed carry only the speaker; derive their row id.
+      if (item.voiceTranscript) {
+        return appendVoiceTurn(state, {
+          speaker: item.voiceTranscript.speaker,
+          text: item.message,
+          turnId:
+            item.voiceTranscript.turnId ??
+            createUniqueTimelineId(state, "voice", item.message, timestamp),
+          timestamp,
+          timelineCursor,
+        });
+      }
       const notification: NotificationItem = {
         kind: "notification",
         sourceType: "notification",
@@ -1863,10 +1934,17 @@ function reduceTimelineEvent(
         timestamp,
         level: item.level,
         message: item.message,
-        ...(item.voiceTranscript ? { voiceTranscript: item.voiceTranscript } : {}),
       };
       return appendNotification(state, notification);
     }
+    case "voice_turn":
+      return appendVoiceTurn(state, {
+        speaker: item.speaker,
+        text: item.text,
+        turnId: item.turnId,
+        timestamp,
+        timelineCursor,
+      });
     case "compaction":
       return reduceTimelineCompaction(state, item, timestamp, timelineCursor);
     case "provider_switch":
@@ -2034,6 +2112,8 @@ function getEventItemKind(event: AgentStreamEventPayload): StreamItem["kind"] | 
     case "error":
     case "notification":
       return "notification";
+    case "voice_turn":
+      return "voice_turn";
     case "plugin":
       return "plugin";
     case "provider_switch":

@@ -78,6 +78,8 @@ export function estimateStreamItemHeight({
       return 144;
     case "notification":
       return 88;
+    case "voice_turn":
+      return 32;
     case "compaction":
     case "provider_switch":
       return 72;

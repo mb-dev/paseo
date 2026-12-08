@@ -2398,7 +2398,7 @@ export const ko: TranslationResources = {
     },
   },
   realtimeVoice: {
-    savedTranscript: "음성 · {{speaker}}: {{text}}",
+    captionAssistant: "음성",
     captionYou: "나",
     actions: {
       cancelWork: "작업 취소",

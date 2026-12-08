@@ -45,7 +45,12 @@ import {
   createAgentMessageDelivery,
   createMemoryAgentMessageQueueStore,
 } from "./agent-messages/index.js";
-import { AgentTurnBusyError, sendPreparedPromptToAgent, startAgentRun } from "./agent-prompt.js";
+import {
+  AgentTurnBusyError,
+  sendPreparedPromptToAgent,
+  sendPromptToAgent,
+  startAgentRun,
+} from "./agent-prompt.js";
 import { StaleProviderSessionError } from "./stale-provider-session-error.js";
 import { ensureAgentLoaded, ensureUnarchivedAgentLoaded } from "./agent-loading.js";
 import type { StoredAgentRecord } from "./agent-storage.js";
@@ -18824,6 +18829,116 @@ test("streamAgent throws AgentTurnBusyError and non-replacing steerOrReplaceActi
     await manager.closeAgent(agent.id);
     rmSync(workdir, { recursive: true, force: true });
   }
+});
+
+describe("a spoken request sent the way the voice call sends it", () => {
+  async function setup(session: AgentSession) {
+    const workdir = mkdtempSync(join(tmpdir(), "agent-voice-submit-"));
+    const client = new (class extends TestAgentClient {
+      override async createSession(): Promise<AgentSession> {
+        return session;
+      }
+    })();
+    const storage = new AgentStorage(join(workdir, "agents"), logger);
+    const manager = new AgentManager({ clients: { codex: client }, registry: storage, logger });
+    const agent = await manager.createAgent({ provider: "codex", cwd: workdir }, undefined, {
+      workspaceId: undefined,
+    });
+    const agentMessages = createAgentMessageDelivery({
+      store: createMemoryAgentMessageQueueStore(),
+      dispatch: async () => "steered",
+      onError: () => {},
+    });
+    const submit = (text: string, messageId: string) =>
+      sendPromptToAgent({
+        agentMessages,
+        agentManager: manager,
+        agentStorage: storage,
+        agentId: agent.id,
+        prompt: text,
+        text,
+        messageId,
+        activeTurnBehavior: "steer",
+        replaceRunning: false,
+        clearPendingPermissions: true,
+        runOptions: { origin: "voice" },
+        logger,
+      });
+    const userRows = async () =>
+      (await manager.fetchTimeline(agent.id)).rows.flatMap((row) =>
+        row.item.type === "user_message" ? [row.item] : [],
+      );
+    const startRunning = async () => {
+      await startAgentRun(manager, agent.id, "initial turn", logger);
+      await manager.waitForAgentRunStart(agent.id);
+    };
+    const cleanup = async () => {
+      await manager.closeAgent(agent.id);
+      rmSync(workdir, { recursive: true, force: true });
+    };
+    return { manager, agent, agentMessages, submit, userRows, startRunning, cleanup };
+  }
+
+  test("starts a turn on an idle agent and records the prompt as a voice request", async () => {
+    const session = new SteeringTestSession({ provider: "codex", cwd: process.cwd() });
+    const t = await setup(session);
+    try {
+      const result = await t.submit("fix the build", "voice-msg-1");
+      expect(result.disposition).toBe("turn_started");
+      await vi.waitFor(() => expect(session.startPrompts).toEqual(["fix the build"]));
+      await vi.waitFor(async () =>
+        expect(await t.userRows()).toContainEqual(
+          expect.objectContaining({
+            text: "fix the build",
+            clientMessageId: "voice-msg-1",
+            origin: "voice",
+          }),
+        ),
+      );
+    } finally {
+      await t.cleanup();
+    }
+  });
+
+  test("joins a running turn on a provider that can steer without replacing it", async () => {
+    const session = new SteeringTestSession({ provider: "codex", cwd: process.cwd() });
+    const t = await setup(session);
+    try {
+      await t.startRunning();
+      const result = await t.submit("also check the tests", "voice-msg-2");
+      expect(result.disposition).toBe("steered");
+      expect(session.steerCount).toBe(1);
+      expect(session.interruptCount).toBe(0);
+      expect(session.startPrompts).toEqual(["initial turn"]);
+      await vi.waitFor(async () =>
+        expect(await t.userRows()).toContainEqual(
+          expect.objectContaining({ text: "also check the tests", origin: "voice" }),
+        ),
+      );
+    } finally {
+      await t.cleanup();
+    }
+  });
+
+  test("is refused as busy on a provider that cannot steer, and leaves the turn and the queue alone", async () => {
+    const session = new UnsupportedSteeringSession({ provider: "codex", cwd: process.cwd() });
+    const t = await setup(session);
+    try {
+      await t.startRunning();
+      await expect(t.submit("also check the tests", "voice-msg-3")).rejects.toBeInstanceOf(
+        AgentTurnBusyError,
+      );
+      expect(session.interruptCount).toBe(0);
+      expect(session.startCount).toBe(1);
+      expect(t.manager.hasInFlightRun(t.agent.id)).toBe(true);
+      expect((await t.agentMessages.list(t.agent.id)).items).toEqual([]);
+      expect(await t.userRows()).not.toContainEqual(
+        expect.objectContaining({ text: "also check the tests" }),
+      );
+    } finally {
+      await t.cleanup();
+    }
+  });
 });
 
 test("bundled user messages keep distinct row messageIds while preserving outer providerMessageId for rewind", async () => {

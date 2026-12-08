@@ -2612,3 +2612,73 @@ it("preserves daemon-uploaded images on canonical user_message events including 
     images: [localMeta],
   });
 });
+
+describe("voice turns in the stream reducer", () => {
+  it("a legacy notification that carries a voice transcript becomes a voice_turn row", () => {
+    const rows = reduceStreamUpdate(
+      [],
+      {
+        type: "timeline",
+        provider: "codex",
+        item: {
+          type: "notification",
+          level: "info",
+          message: "Hello",
+          voiceTranscript: { speaker: "assistant", turnId: "old" },
+        },
+      },
+      new Date(),
+    );
+    expect(rows).toMatchObject([
+      { kind: "voice_turn", id: "voice-transcript:old", speaker: "assistant", text: "Hello" },
+    ]);
+  });
+
+  it("a legacy voice notification saved without a turn id keeps its speaker", () => {
+    const rows = reduceStreamUpdate(
+      [],
+      {
+        type: "timeline",
+        provider: "codex",
+        item: {
+          type: "notification",
+          level: "info",
+          message: "Saved by the first voice build",
+          voiceTranscript: { speaker: "user" },
+        },
+      },
+      new Date("2026-01-01T00:00:00.000Z"),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      kind: "voice_turn",
+      speaker: "user",
+      text: "Saved by the first voice build",
+    });
+    const row = rows[0] as Extract<StreamItem, { kind: "voice_turn" }>;
+    expect(row.id).toBe(`voice-transcript:${row.voiceTurnId}`);
+  });
+
+  it("a plain notification stays a notification and a voice-origin prompt keeps its origin", () => {
+    const rows = reduceStreamUpdate(
+      [],
+      {
+        type: "timeline",
+        provider: "codex",
+        item: { type: "notification", level: "info", message: "Hi" },
+      },
+      new Date(),
+    );
+    expect(rows[0].kind).toBe("notification");
+    const user = reduceStreamUpdate(
+      [],
+      {
+        type: "timeline",
+        provider: "codex",
+        item: { type: "user_message", text: "Run it", clientMessageId: "c1", origin: "voice" },
+      },
+      new Date(),
+    );
+    expect(user[0]).toMatchObject({ kind: "user_message", origin: "voice" });
+  });
+});

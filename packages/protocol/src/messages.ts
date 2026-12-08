@@ -865,6 +865,7 @@ export const AgentTimelineItemPayloadSchema: z.ZodType<AgentTimelineItem, unknow
     messageId: z.string().optional(),
     clientMessageId: z.string().optional(),
     images: z.array(UploadedImageSchema).optional(),
+    origin: z.literal("voice").optional(),
   }),
   z.object({
     type: z.literal("assistant_message"),
@@ -896,7 +897,16 @@ export const AgentTimelineItemPayloadSchema: z.ZodType<AgentTimelineItem, unknow
     type: z.literal("notification"),
     level: z.enum(["info", "warning", "error"]),
     message: z.string(),
-    voiceTranscript: z.object({ speaker: z.enum(["user", "assistant"]) }).optional(),
+    // COMPAT(voiceTranscriptNotification): added in v0.19.4, remove after 2027-03-01
+    voiceTranscript: z
+      .object({ speaker: z.enum(["user", "assistant"]), turnId: z.string().optional() })
+      .optional(),
+  }),
+  z.object({
+    type: z.literal("voice_turn"),
+    speaker: z.enum(["user", "assistant"]),
+    text: z.string(),
+    turnId: z.string(),
   }),
   z.object({
     type: z.literal("compaction"),
@@ -4210,6 +4220,7 @@ export const ServerCapabilityStateSchema = z.object({
 
 export const ServerVoiceCapabilitiesSchema = z.object({
   gptLiveWebRtc: z.boolean().optional(),
+  voiceTranscriptTurnIds: z.boolean().optional(),
   dictation: ServerCapabilityStateSchema,
   voice: ServerCapabilityStateSchema,
 });
@@ -9088,6 +9099,7 @@ export const WSHelloMessageSchema = z.object({
       [CLIENT_CAPS.timelineNotifications]: z.boolean().optional(),
       [CLIENT_CAPS.pluginTimelineItems]: z.boolean().optional(),
       [CLIENT_CAPS.timelineProviderSwitches]: z.boolean().optional(),
+      [CLIENT_CAPS.timelineVoiceTurns]: z.boolean().optional(),
       [CLIENT_CAPS.backgroundAgents]: z.boolean().optional(),
       [CLIENT_CAPS.browserHost]: BrowserAutomationHostCapabilitySchema.optional(),
       // COMPAT(frameCodecs): added in v0.20.0, keep optional while older clients omit frame codecs.

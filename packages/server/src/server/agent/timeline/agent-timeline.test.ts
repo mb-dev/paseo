@@ -44,15 +44,15 @@ describe.each(
     },
   ]),
 )("AgentTimeline over a $name backend", ({ create, createTimeline }) => {
-  it("keeps saved voice transcripts as informational rows when the timeline is reopened", async () => {
+  it("keeps saved voice turns as voice_turn rows when the timeline is reopened", async () => {
     const backend = create();
     const writer = new AgentTimeline(backend);
     await writer.create(root("voice"));
     const item = {
-      type: "notification",
-      level: "info",
-      message: "A completed voice reply",
-      voiceTranscript: { speaker: "assistant" },
+      type: "voice_turn",
+      speaker: "assistant",
+      text: "A completed voice reply",
+      turnId: "turn-1",
     } satisfies AgentTimelineItem;
     await append(writer, "voice", item);
     const reader = new AgentTimeline(backend);

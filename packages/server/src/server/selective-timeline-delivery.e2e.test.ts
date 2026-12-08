@@ -183,6 +183,7 @@ async function connect(input: {
   timelineReplacementInvalidation?: boolean;
   timelineRewindOperations?: boolean;
   timelineNotifications?: boolean;
+  timelineVoiceTurns?: boolean;
   pluginTimelineItems?: boolean;
   workspaceSetupBlocked?: boolean;
   ownedSubscriptions?: boolean;
@@ -203,6 +204,9 @@ async function connect(input: {
       ...(input.timelineNotifications === undefined
         ? {}
         : { [CLIENT_CAPS.timelineNotifications]: input.timelineNotifications }),
+      ...(input.timelineVoiceTurns === undefined
+        ? {}
+        : { [CLIENT_CAPS.timelineVoiceTurns]: input.timelineVoiceTurns }),
       [CLIENT_CAPS.timelineReplacementInvalidation]: input.timelineReplacementInvalidation ?? false,
       [CLIENT_CAPS.timelineRewindOperations]: input.timelineRewindOperations ?? false,
     },
@@ -370,6 +374,81 @@ test("notification timeline items are sent only to clients that advertise suppor
   ]);
   expect(capableTimeline.entries.some((entry) => entry.item.type === "notification")).toBe(true);
   expect(legacyTimeline.entries.some((entry) => entry.item.type === "notification")).toBe(false);
+  expect(legacyTimeline.entries).toContainEqual(
+    expect.objectContaining({
+      item: expect.objectContaining({
+        type: "assistant_message",
+        text: "Visible to every client",
+      }),
+    }),
+  );
+  expect(legacyTimeline.window).toEqual(capableTimeline.window);
+  expect(legacyTimeline.endCursor).toEqual(capableTimeline.endCursor);
+});
+
+test("voice_turn timeline items are sent only to clients that advertise support", async () => {
+  await daemon.close();
+  daemon = await createTestPaseoDaemon({
+    isDev: true,
+    agentClients: { mock: new MockLoadTestAgentClient() },
+  });
+  const capable = await connect({
+    clientId: "voice-capable",
+    selective: false,
+    timelineVoiceTurns: true,
+  });
+  const legacy = await connect({
+    clientId: "voice-legacy",
+    selective: false,
+    timelineVoiceTurns: false,
+  });
+  const agent = await capable.client.createAgent({
+    provider: "mock",
+    cwd: "/tmp",
+    title: "Voice turn compatibility",
+    model: "ten-second-stream",
+  });
+  capable.clear();
+  legacy.clear();
+
+  await daemon.daemon.agentManager.appendTimelineItem(agent.id, {
+    type: "voice_turn",
+    speaker: "user",
+    text: "Capable clients only",
+    turnId: "voice-1",
+  });
+  await daemon.daemon.agentManager.appendTimelineItem(agent.id, {
+    type: "assistant_message",
+    text: "Visible to every client",
+  });
+  await Promise.all([
+    capable.next(isAgentStream(agent.id), "capable timeline delivery"),
+    legacy.next(isAgentStream(agent.id), "legacy timeline delivery"),
+  ]);
+  await Promise.all([capable.barrier("voice-capable"), legacy.barrier("voice-legacy")]);
+
+  const capableLiveItems = capable.messages.flatMap((message) =>
+    message.type === "agent_stream" && message.payload.event.type === "timeline"
+      ? [message.payload.event.item]
+      : [],
+  );
+  const legacyLiveItems = legacy.messages.flatMap((message) =>
+    message.type === "agent_stream" && message.payload.event.type === "timeline"
+      ? [message.payload.event.item]
+      : [],
+  );
+  expect(capableLiveItems.some((item) => item.type === "voice_turn")).toBe(true);
+  expect(legacyLiveItems.some((item) => item.type === "voice_turn")).toBe(false);
+  expect(legacyLiveItems).toContainEqual(
+    expect.objectContaining({ type: "assistant_message", text: "Visible to every client" }),
+  );
+
+  const [capableTimeline, legacyTimeline] = await Promise.all([
+    capable.client.fetchAgentTimeline(agent.id, { direction: "tail", projection: "canonical" }),
+    legacy.client.fetchAgentTimeline(agent.id, { direction: "tail", projection: "canonical" }),
+  ]);
+  expect(capableTimeline.entries.some((entry) => entry.item.type === "voice_turn")).toBe(true);
+  expect(legacyTimeline.entries.some((entry) => entry.item.type === "voice_turn")).toBe(false);
   expect(legacyTimeline.entries).toContainEqual(
     expect.objectContaining({
       item: expect.objectContaining({

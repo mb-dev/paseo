@@ -66,6 +66,8 @@ import CircleDot from "lucide-react-native/icons/circle-dot";
 import Copy from "lucide-react-native/icons/copy";
 import FileSymlink from "lucide-react-native/icons/file-symlink";
 import Info from "lucide-react-native/icons/info";
+import AudioLines from "lucide-react-native/icons/audio-lines";
+import Mic from "lucide-react-native/icons/mic";
 import MicVocal from "lucide-react-native/icons/mic-vocal";
 import Plus from "lucide-react-native/icons/plus";
 import Scissors from "lucide-react-native/icons/scissors";
@@ -120,6 +122,8 @@ interface UserMessageProps {
   isFirstInGroup?: boolean;
   isLastInGroup?: boolean;
   isPending?: boolean;
+  /** Set when the voice model delegated this prompt. */
+  origin?: "voice";
   disableOuterSpacing?: boolean;
 }
 
@@ -145,6 +149,8 @@ function useDisableOuterSpacing(disableOuterSpacing: boolean | undefined) {
 }
 
 const ThemedMicVocal = withUnistyles(MicVocal);
+const ThemedMic = withUnistyles(Mic);
+const ThemedAudioLines = withUnistyles(AudioLines);
 const ThemedFileSymlinkIcon = withUnistyles(FileSymlink);
 const ThemedTriangleAlertIcon = withUnistyles(TriangleAlertIcon);
 const ThemedChevronRightIcon = withUnistyles(ChevronRight);
@@ -298,9 +304,21 @@ const userMessageStylesheet = StyleSheet.create((theme) => ({
     minWidth: 0,
     flexShrink: 1,
   },
+  textRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.spacing[2],
+  },
+  originIcon: {
+    height: Math.round(theme.fontSize.content * 1.4),
+    justifyContent: "center",
+    flexShrink: 0,
+  },
   text: {
     color: theme.colors.foreground,
     fontSize: theme.fontSize.content,
+    flexShrink: 1,
+    minWidth: 0,
     ...(isWeb
       ? {
           lineHeight: Math.round(theme.fontSize.content * 1.4),
@@ -461,6 +479,7 @@ export const UserMessage = memo(function UserMessage({
   isFirstInGroup = true,
   isLastInGroup = true,
   isPending = false,
+  origin,
   disableOuterSpacing,
 }: UserMessageProps) {
   const revealsWithoutHover = useRevealsWithoutHover();
@@ -571,13 +590,20 @@ export const UserMessage = memo(function UserMessage({
               </View>
             ) : null}
             {hasText ? (
-              <AppearanceText
-                selectable
-                style={userMessageStylesheet.text}
-                dataSet={MESSAGE_TEXT_DATASET}
-              >
-                {message}
-              </AppearanceText>
+              <View style={userMessageStylesheet.textRow}>
+                {origin === "voice" ? (
+                  <View style={userMessageStylesheet.originIcon} testID="user-message-voice-origin">
+                    <ThemedMic size={14} uniProps={foregroundMutedColorMapping} />
+                  </View>
+                ) : null}
+                <AppearanceText
+                  selectable
+                  style={userMessageStylesheet.text}
+                  dataSet={MESSAGE_TEXT_DATASET}
+                >
+                  {message}
+                </AppearanceText>
+              </View>
             ) : null}
           </MessagePreview>
         </View>
@@ -1321,6 +1347,56 @@ export const Notification = memo(function Notification({
           </View>
         </View>
       </View>
+    </View>
+  );
+});
+
+interface VoiceTurnProps {
+  speaker: "user" | "assistant";
+  label: string;
+  text: string;
+}
+
+const voiceTurnStylesheet = StyleSheet.create((theme) => ({
+  container: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.spacing[2],
+  },
+  iconContainer: {
+    flexShrink: 0,
+    height: Math.round(theme.fontSize.content * 1.4),
+    justifyContent: "center",
+  },
+  label: {
+    flexShrink: 0,
+    fontFamily: theme.fontFamily.ui,
+    fontSize: theme.fontSize.content,
+    lineHeight: Math.round(theme.fontSize.content * 1.4),
+    fontWeight: theme.fontWeight.medium,
+    color: theme.colors.foregroundMuted,
+  },
+  text: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: theme.fontFamily.ui,
+    fontSize: theme.fontSize.content,
+    lineHeight: Math.round(theme.fontSize.content * 1.4),
+    color: theme.colors.foregroundMuted,
+  },
+}));
+
+export const VoiceTurn = memo(function VoiceTurn({ speaker, label, text }: VoiceTurnProps) {
+  const Icon = speaker === "user" ? ThemedMic : ThemedAudioLines;
+  return (
+    <View style={voiceTurnStylesheet.container} testID="voice-turn">
+      <View style={voiceTurnStylesheet.iconContainer}>
+        <Icon size={14} uniProps={foregroundMutedColorMapping} />
+      </View>
+      <Text style={voiceTurnStylesheet.label}>{label}</Text>
+      <Text style={voiceTurnStylesheet.text} selectable>
+        {text}
+      </Text>
     </View>
   );
 });

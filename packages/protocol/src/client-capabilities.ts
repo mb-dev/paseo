@@ -58,6 +58,9 @@ export const CLIENT_CAPS = {
   // COMPAT(timelineProviderSwitches): added in v0.18.0, remove after 2027-05-25 once client floor >= v0.18.0.
   // The daemon omits provider_switch timeline items for older clients whose strict union rejects them.
   timelineProviderSwitches: "timeline_provider_switches",
+  // COMPAT(timelineVoiceTurns): added in v0.19.4, remove after 2027-06-08 once client floor >= v0.19.4.
+  // The daemon omits voice_turn timeline items for older clients whose strict union rejects them.
+  timelineVoiceTurns: "timeline_voice_turns",
   workspaceSetupObservation: "workspace_setup_observation",
   // COMPAT(pluginBinaryPayloads): added in v0.15.0, remove after 2027-05-02 once client floor >= v0.15.0.
   // The daemon sends plugin RPC outputs as binary opcode 0x21 only to clients that decode it.

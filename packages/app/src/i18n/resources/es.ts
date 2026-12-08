@@ -2441,7 +2441,7 @@ export const es: TranslationResources = {
     },
   },
   realtimeVoice: {
-    savedTranscript: "Voz · {{speaker}}: {{text}}",
+    captionAssistant: "Voz",
     captionYou: "Tú",
     actions: {
       cancelWork: "Cancelar tarea",

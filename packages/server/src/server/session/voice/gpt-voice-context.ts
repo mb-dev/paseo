@@ -32,7 +32,9 @@ export function buildGptVoiceContext(
     const message = contextItem(item);
     if (!message?.text) continue;
     const { role, text } = message;
-    const fromCall = item.type === "notification";
+    // COMPAT(voiceTranscriptNotification): added in v0.19.4, remove after 2027-03-01
+    const fromCall =
+      item.type === "voice_turn" || (item.type === "notification" && !!item.voiceTranscript);
     const last = recent[0];
     if (last?.role === role && last.text === text && last.fromCall !== fromCall) {
       if (fromCall) continue;
@@ -61,55 +63,9 @@ export function getGptVoiceBriefingUpdate(previous: GptVoiceBriefing, next: GptV
 function contextItem(item: AgentTimelineItem): GptVoiceHistoryItem | undefined {
   if (item.type === "user_message") return { role: "user", text: item.text.trim() };
   if (item.type === "assistant_message") return { role: "assistant", text: item.text.trim() };
+  if (item.type === "voice_turn") return { role: item.speaker, text: item.text.trim() };
+  // COMPAT(voiceTranscriptNotification): added in v0.19.4, remove after 2027-03-01
   if (item.type === "notification" && item.voiceTranscript)
     return { role: item.voiceTranscript.speaker, text: item.message.trim() };
   return undefined;
-}
-
-/** Coalesce provider timeline updates and publish only while the call owns the chat. */
-export function watchGptVoiceBriefings(options: {
-  subscribe: (changed: () => void) => () => void;
-  read: () => Promise<GptVoiceBriefing>;
-  update: (briefing: GptVoiceBriefing) => void;
-  onError: (error: unknown) => void;
-  signal: AbortSignal;
-}): void {
-  const { subscribe, read, update, onError, signal } = options;
-  if (signal.aborted) return;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let reading = false;
-  let dirty = false;
-
-  const refresh = async () => {
-    timer = undefined;
-    reading = true;
-    dirty = false;
-    try {
-      const briefing = await read();
-      if (!signal.aborted) update(briefing);
-    } catch (error) {
-      if (!signal.aborted) onError(error);
-    } finally {
-      reading = false;
-      if (dirty) schedule();
-    }
-  };
-
-  function schedule() {
-    if (signal.aborted) return;
-    dirty = true;
-    if (timer || reading) return;
-    timer = setTimeout(() => void refresh(), 250);
-  }
-
-  const unsubscribe = subscribe(schedule);
-  signal.addEventListener(
-    "abort",
-    () => {
-      clearTimeout(timer);
-      unsubscribe();
-    },
-    { once: true },
-  );
-  schedule();
 }

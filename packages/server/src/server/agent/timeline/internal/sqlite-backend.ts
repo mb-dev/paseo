@@ -513,7 +513,11 @@ export class SqliteTimelineBackend implements AgentTimelineBackend {
       );
       function* newestFirst() {
         for (const record of records) {
-          if (record.item_type !== "assistant_message" && record.item_type !== "notification")
+          if (
+            record.item_type !== "assistant_message" &&
+            record.item_type !== "notification" &&
+            record.item_type !== "voice_turn"
+          )
             break;
           yield parseRow(record);
         }

@@ -618,13 +618,23 @@ function stripSteerOptions(
 
 function toProviderRunOptions(options?: AgentPromptSubmissionOptions): AgentRunOptions | undefined {
   if (!options) return undefined;
-  const { uploadedImages: _, startSignal: _startSignal, ...providerOptions } = options;
+  const {
+    uploadedImages: _,
+    origin: _origin,
+    startSignal: _startSignal,
+    ...providerOptions
+  } = options;
   return providerOptions;
 }
 
 function toProviderSteerOptions(options?: AgentPromptSteerOptions): AgentSteerOptions | undefined {
   if (!options) return undefined;
-  const { uploadedImages: _, allowReplace: _allowReplace, ...providerOptions } = options;
+  const {
+    uploadedImages: _,
+    origin: _origin,
+    allowReplace: _allowReplace,
+    ...providerOptions
+  } = options;
   return providerOptions;
 }
 
@@ -4569,6 +4579,7 @@ export class AgentManager {
     if (options?.clientMessageId) {
       await this.recordSubmittedPrompt(agent, prompt, options.clientMessageId, "accepted", {
         uploadedImages: options.uploadedImages,
+        origin: options.origin,
       });
       this.emitState(agent);
     }
@@ -4765,6 +4776,7 @@ export class AgentManager {
               {
                 messageId: options.clientMessageId,
                 uploadedImages: options.uploadedImages,
+                origin: options.origin,
               },
             );
           }
@@ -4806,6 +4818,7 @@ export class AgentManager {
             {
               messageId: options.clientMessageId,
               uploadedImages: options.uploadedImages,
+              origin: options.origin,
             },
           );
         }
@@ -5032,6 +5045,7 @@ export class AgentManager {
             messageId: clientMessageId,
             turnId,
             uploadedImages: options.uploadedImages,
+            origin: options.origin,
             providerMessageId:
               stagedSubmittedPromptEcho?.item.type === "user_message"
                 ? stagedSubmittedPromptEcho.item.messageId
@@ -5195,6 +5209,7 @@ export class AgentManager {
           expectedTurnId,
           admission.providerMessageId,
           options?.uploadedImages,
+          options?.origin,
         );
       }
       return admission;
@@ -5240,6 +5255,7 @@ export class AgentManager {
               expectedTurnId,
               admission.providerMessageId,
               options?.uploadedImages,
+              options?.origin,
             );
           }
           return admission;
@@ -5429,6 +5445,7 @@ export class AgentManager {
     expectedTurnId: string,
     providerMessageId: string | undefined,
     uploadedImages?: readonly UploadedImage[],
+    origin?: "voice",
   ): Promise<void> {
     if (!clientMessageId) {
       return;
@@ -5437,6 +5454,7 @@ export class AgentManager {
       messageId: clientMessageId,
       turnId: expectedTurnId,
       uploadedImages,
+      origin,
       ...(providerMessageId ? { providerMessageId } : {}),
     });
     this.emitState(agent);
@@ -7740,6 +7758,7 @@ export class AgentManager {
       providerPromptText?: string;
       turnId?: string;
       uploadedImages?: readonly UploadedImage[];
+      origin?: "voice";
     },
   ): Promise<void> {
     const images = options?.uploadedImages ? [...options.uploadedImages] : [];
@@ -7748,6 +7767,7 @@ export class AgentManager {
       text: submittedPromptText(prompt),
       clientMessageId,
       ...(images.length > 0 ? { images } : {}),
+      ...(options?.origin ? { origin: options.origin } : {}),
     });
     const providerPromptText = options?.providerPromptText ?? renderProviderPromptText(prompt);
     const writes: Promise<void>[] = [];

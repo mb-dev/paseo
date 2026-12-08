@@ -41,9 +41,10 @@ export function readLastAssistantMessage<Row extends MessageRow>(
   for (const row of newestFirst) {
     const { item, turnId } = row;
     if (next && !continuesAssistantMessage(row, next)) {
-      // A notice can interrupt a stream. Only a matching message ID can join chunks across it.
+      // A notice or a saved voice turn can interrupt a stream. Only a matching message ID can
+      // join chunks across it.
       if (
-        item.type === "notification" &&
+        (item.type === "notification" || item.type === "voice_turn") &&
         next.item.messageId !== undefined &&
         (turnId === undefined || turnId === next.turnId)
       ) {

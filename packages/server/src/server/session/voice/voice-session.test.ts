@@ -4,6 +4,7 @@ import { EventEmitter } from "node:events";
 import pino from "pino";
 import { describe, expect, test, vi } from "vitest";
 
+import { openDirectGptLive, openGptLive, type GptLiveCallbacks } from "./gpt-live.js";
 import { VoiceSession, type VoiceSessionHost } from "./voice-session.js";
 import type { ManagedAgent } from "../../agent/agent-manager.js";
 import type { SessionOutboundMessage } from "../../messages.js";
@@ -18,6 +19,12 @@ import type {
   TurnDetectionProvider,
   TurnDetectionSession,
 } from "../../speech/turn-detection-provider.js";
+
+// The real call opens a network connection and reads Pi's credentials. Tests use a fake.
+vi.mock("./gpt-live.js", () => ({
+  openGptLive: vi.fn(),
+  openDirectGptLive: vi.fn(),
+}));
 
 const VOICE_AGENT_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -414,5 +421,96 @@ describe("VoiceSession streaming transcription", () => {
     await voiceSession.handleSetVoiceMode(false, VOICE_AGENT_ID, "req-off");
 
     expect(order).toEqual(["unregister-speak", "unregister-ctx", `reload:${VOICE_AGENT_ID}`]);
+  });
+
+  describe("GPT voice wiring", () => {
+    const briefing = {
+      history: [],
+      state: "idle" as const,
+      epoch: "e1",
+      sequence: 0,
+      retirementCount: 0,
+    };
+
+    async function startGptCall() {
+      let callbacks!: GptLiveCallbacks;
+      let signal!: AbortSignal;
+      const close = vi.fn();
+      vi.mocked(openGptLive).mockImplementation(async (given, givenSignal) => {
+        callbacks = given;
+        signal = givenSignal;
+        return { close };
+      });
+      const listeners: Array<(event: never) => void> = [];
+      const unsubscribe = vi.fn();
+      const host = createFakeHost();
+      host.gptLiveEnabled = () => true;
+      host.readGptVoiceContext = vi.fn(async () => briefing);
+      host.subscribeGptVoiceAgent = vi.fn((_agentId, listener) => {
+        listeners.push(listener as (event: never) => void);
+        return unsubscribe;
+      });
+      host.submitVoiceRequest = vi.fn(async () => "sent" as const);
+      host.interruptAgentIfRunning = vi.fn(async () => {});
+      const voiceSession = new VoiceSession({
+        host,
+        logger: pino({ level: "silent" }),
+        sessionId: "gpt-wiring-test",
+        sttLanguage: "en",
+        tts: null,
+        stt: { id: "local", createSession: vi.fn(() => new FakeVoiceSttSession()) },
+        voice: {
+          turnDetection: {
+            id: "local",
+            createSession: vi.fn(() => new FakeVoiceTurnDetectionSession()),
+          },
+        },
+      });
+      await voiceSession.handleSetVoiceMode(true, VOICE_AGENT_ID, "req-gpt");
+      return { voiceSession, host, callbacks, signal: () => signal, close, unsubscribe };
+    }
+
+    test("hands the call a submit, an event subscription and a briefing reader for its own chat", async () => {
+      const { host, callbacks } = await startGptCall();
+      expect(openDirectGptLive).not.toHaveBeenCalled();
+      await expect(callbacks.submit("fix the build")).resolves.toBe("sent");
+      expect(host.submitVoiceRequest).toHaveBeenCalledWith(
+        VOICE_AGENT_ID,
+        "fix the build",
+        expect.any(AbortSignal),
+      );
+      const listener = vi.fn();
+      callbacks.subscribe(listener);
+      expect(host.subscribeGptVoiceAgent).toHaveBeenCalledWith(VOICE_AGENT_ID, listener);
+      await expect(callbacks.readBriefing()).resolves.toBe(briefing);
+      expect(host.readGptVoiceContext).toHaveBeenLastCalledWith(VOICE_AGENT_ID);
+    });
+
+    test("passes a busy answer through and rejects once the call has ended", async () => {
+      const { voiceSession, host, callbacks } = await startGptCall();
+      vi.mocked(host.submitVoiceRequest!).mockResolvedValueOnce("busy");
+      await expect(callbacks.submit("later")).resolves.toBe("busy");
+      const callSignal = vi.mocked(host.submitVoiceRequest!).mock.calls[0]?.[2];
+      expect(callSignal?.aborted).toBe(false);
+      await voiceSession.handleSetVoiceMode(false, VOICE_AGENT_ID, "req-off");
+      // The signal handed to the host is the call's own, so a pending start wait ends with the call.
+      expect(callSignal?.aborted).toBe(true);
+      await expect(callbacks.submit("too late")).rejects.toThrow("Voice call ended");
+    });
+
+    test("Cancel work only interrupts the agent; the call stays open", async () => {
+      const { voiceSession, host, signal, close } = await startGptCall();
+      await voiceSession.handleAbort();
+      expect(host.interruptAgentIfRunning).toHaveBeenCalledWith(VOICE_AGENT_ID);
+      expect(signal().aborted).toBe(false);
+      expect(close).not.toHaveBeenCalled();
+    });
+
+    test("hanging up ends the call without interrupting a running agent turn", async () => {
+      const { voiceSession, host, signal } = await startGptCall();
+      await voiceSession.handleSetVoiceMode(false, VOICE_AGENT_ID, "req-off");
+      expect(signal().aborted).toBe(true);
+      expect(host.interruptAgentIfRunning).not.toHaveBeenCalled();
+    });
   });
 });
