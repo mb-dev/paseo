@@ -474,7 +474,11 @@ describe("VoiceSession streaming transcription", () => {
       const { host, callbacks } = await startGptCall();
       expect(openDirectGptLive).not.toHaveBeenCalled();
       await expect(callbacks.submit("fix the build")).resolves.toBe("sent");
-      expect(host.submitVoiceRequest).toHaveBeenCalledWith(VOICE_AGENT_ID, "fix the build");
+      expect(host.submitVoiceRequest).toHaveBeenCalledWith(
+        VOICE_AGENT_ID,
+        "fix the build",
+        expect.any(AbortSignal),
+      );
       const listener = vi.fn();
       callbacks.subscribe(listener);
       expect(host.subscribeGptVoiceAgent).toHaveBeenCalledWith(VOICE_AGENT_ID, listener);
@@ -486,7 +490,11 @@ describe("VoiceSession streaming transcription", () => {
       const { voiceSession, host, callbacks } = await startGptCall();
       vi.mocked(host.submitVoiceRequest!).mockResolvedValueOnce("busy");
       await expect(callbacks.submit("later")).resolves.toBe("busy");
+      const callSignal = vi.mocked(host.submitVoiceRequest!).mock.calls[0]?.[2];
+      expect(callSignal?.aborted).toBe(false);
       await voiceSession.handleSetVoiceMode(false, VOICE_AGENT_ID, "req-off");
+      // The signal handed to the host is the call's own, so a pending start wait ends with the call.
+      expect(callSignal?.aborted).toBe(true);
       await expect(callbacks.submit("too late")).rejects.toThrow("Voice call ended");
     });
 

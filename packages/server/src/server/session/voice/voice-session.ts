@@ -139,7 +139,11 @@ export interface VoiceSessionHost {
   ) => () => void;
   saveGptVoiceTranscript?: (agentId: string, item: SavedVoiceTurn) => Promise<void>;
   /** Hands a spoken request to the agent without replacing a running turn. */
-  submitVoiceRequest?: (agentId: string, text: string) => Promise<"sent" | "busy">;
+  submitVoiceRequest?: (
+    agentId: string,
+    text: string,
+    callSignal: AbortSignal,
+  ) => Promise<"sent" | "busy">;
   sendSpokenInput(agentId: string, text: string): Promise<void>;
   interruptAgentIfRunning(agentId: string): Promise<void>;
   hasActiveAgentRun(agentId: string | null): boolean;
@@ -394,7 +398,7 @@ export class VoiceSession {
           submit: async (text) => {
             if (controller.signal.aborted || !this.host.submitVoiceRequest)
               throw new Error("Voice call ended");
-            return this.host.submitVoiceRequest(id, text);
+            return this.host.submitVoiceRequest(id, text, controller.signal);
           },
           subscribe: (listener) => this.host.subscribeGptVoiceAgent?.(id, listener) ?? (() => {}),
           readBriefing: async () => {

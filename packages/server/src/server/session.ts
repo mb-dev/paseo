@@ -1615,7 +1615,7 @@ export class Session {
               turnId,
             });
           },
-          submitVoiceRequest: async (agentId, text) => {
+          submitVoiceRequest: async (agentId, text, callSignal) => {
             await this.prepareAgentMessage(agentId, text);
             try {
               const result = await sendPromptToAgent({
@@ -1641,7 +1641,7 @@ export class Session {
                   this.agentManager,
                   agentId,
                   result.started,
-                  this.delivery.requestSignal,
+                  callSignal,
                 );
               }
               return "sent";
