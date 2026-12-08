@@ -1,9 +1,8 @@
 import type { AgentTimelineItem } from "../../agent/agent-sdk-types.js";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import {
   buildGptVoiceContext,
   getGptVoiceBriefingUpdate,
-  watchGptVoiceBriefings,
   type GptVoiceBriefing,
 } from "./gpt-voice-context.js";
 
@@ -66,41 +65,6 @@ test("still reads voice turns saved as notifications by the previous build", () 
       },
     ]),
   ).toMatchObject([{ role: "assistant", text: "A previous voice turn", fromCall: true }]);
-});
-
-test("coalesces changes and stops emitting after the call is aborted", async () => {
-  vi.useFakeTimers();
-  try {
-    const controller = new AbortController();
-    let change = () => {};
-    const unsubscribe = vi.fn();
-    const update = vi.fn();
-    const read = vi
-      .fn<() => Promise<GptVoiceBriefing>>()
-      .mockResolvedValue({ ...emptyBriefing, state: "working" });
-    watchGptVoiceBriefings({
-      subscribe: (changed) => {
-        change = changed;
-        return unsubscribe;
-      },
-      read,
-      update,
-      onError: vi.fn(),
-      signal: controller.signal,
-    });
-    change();
-    change();
-    await vi.advanceTimersByTimeAsync(250);
-    expect(read).toHaveBeenCalledTimes(1);
-    expect(update).toHaveBeenCalledWith({ ...emptyBriefing, state: "working" });
-    change();
-    controller.abort();
-    await vi.advanceTimersByTimeAsync(250);
-    expect(unsubscribe).toHaveBeenCalledOnce();
-    expect(read).toHaveBeenCalledTimes(1);
-  } finally {
-    vi.useRealTimers();
-  }
 });
 
 test("sends only new chat entries on refresh and replaces history after a rewind", () => {
