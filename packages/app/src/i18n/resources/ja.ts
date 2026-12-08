@@ -1502,6 +1502,8 @@ export const ja: TranslationResources = {
         select: "選択",
         archive: "アーカイブ",
         archiveWorkspace: "ワークスペースをアーカイブ",
+        markAsRead: "既読にする",
+        markAsUnread: "未読にする",
         hideFromSidebar: "サイドバーから非表示",
         archiving: "アーカイブ中...",
         hiding: "非表示にしています...",
@@ -2731,6 +2733,7 @@ export const ja: TranslationResources = {
     },
     backToWorkspace: "戻る",
     addHost: "ホストを追加",
+    manageHosts: "ホストを管理",
     enableBuiltInDaemon: "組み込みデーモンを有効にする",
     projects: "プロジェクト",
     projectList: {

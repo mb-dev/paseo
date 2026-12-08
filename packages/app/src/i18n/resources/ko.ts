@@ -1494,6 +1494,8 @@ export const ko: TranslationResources = {
         select: "선택",
         archive: "보관",
         archiveWorkspace: "워크스페이스 보관",
+        markAsRead: "읽음으로 표시",
+        markAsUnread: "읽지 않음으로 표시",
         hideFromSidebar: "사이드바에서 숨기기",
         archiving: "보관하는 중...",
         hiding: "숨기는 중...",
@@ -2720,6 +2722,7 @@ export const ko: TranslationResources = {
     },
     backToWorkspace: "뒤로",
     addHost: "호스트 추가",
+    manageHosts: "호스트 관리",
     enableBuiltInDaemon: "내장 데몬 활성화",
     projects: "프로젝트",
     projectList: {
