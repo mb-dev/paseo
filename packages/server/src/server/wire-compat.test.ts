@@ -103,7 +103,7 @@ class InMemoryAgentManager {
       pendingPermissions: new Map(),
       bufferedPermissionResolutions: new Map(),
       inFlightPermissionResponses: new Set(),
-      pendingReplacement: false,
+      pendingTurnClaim: null,
       persistence: null,
       lastUsage: undefined,
       lastError: undefined,
@@ -121,6 +121,10 @@ class InMemoryAgentManager {
     return undefined;
   }
 
+  getAgentWaitingOn() {
+    return 0;
+  }
+
   fetchTimeline(_agentId: string, options?: AgentTimelineFetchOptions) {
     return this.timeline.fetch({ agentId: "agent-1" }, options);
   }
@@ -135,6 +139,10 @@ class InMemoryAgentManager {
 }
 
 class EmptyAgentStorage {
+  onRecordChange() {
+    return () => {};
+  }
+
   async listActive() {
     return [];
   }
