@@ -662,6 +662,11 @@ function formatSubmittedTimelineItem(input: {
   };
 }
 
+/** A voice request whose call ended before the provider was asked: refuse it as a canceled start. */
+function throwIfStartCanceled(options?: AgentPromptSubmissionOptions): void {
+  if (options?.startSignal?.aborted) throw new AgentTurnStartCanceledError();
+}
+
 function toProviderRunOptions(options?: AgentPromptSubmissionOptions): AgentRunOptions | undefined {
   if (!options) return undefined;
   const {
@@ -5062,7 +5067,7 @@ export class AgentManager {
       // A rewind still open from an earlier failure must settle before the conversation moves on.
       await this.settleOpenRewind(agent, { judge: false });
       effectivePrompt = await this.maybeAttachEmptySegmentHandoff(agent, prompt);
-      if (options?.startSignal?.aborted) throw new AgentTurnStartCanceledError();
+      throwIfStartCanceled(options);
       this.trackPendingSubmittedPrompt(options, effectivePrompt);
       const result = await agent.session.startTurn(effectivePrompt, toProviderRunOptions(options));
       if (pendingRun.settled) {
