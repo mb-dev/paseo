@@ -16,7 +16,7 @@ import path from "node:path";
 import pino from "pino";
 import { setImmediate as waitForImmediate } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-import { describe, expect, onTestFinished, test } from "vitest";
+import { describe, expect, onTestFinished, test, vi } from "vitest";
 
 import type { AgentSession, AgentSessionConfig, AgentStreamEvent } from "../../agent-sdk-types.js";
 import { PiProviderOptionsSchema, PiRpcAgentClient, PiRpcAgentSession } from "./agent.js";
@@ -210,6 +210,36 @@ async function createSession(
   const events = new SessionEvents(session);
   return { pi, session, events };
 }
+
+test("puts the MCP server and tool on a live proxy call's timeline row", async () => {
+  const pi = new FakePi();
+  const session = await createClient(pi).createSession(
+    createConfig({ mcpServers: { test_mcp: { type: "stdio", command: "node" } } }),
+    { approveProjectResources: true },
+  );
+  onTestFinished(() => session.close());
+  const events: AgentStreamEvent[] = [];
+  session.subscribe((event) => events.push(event));
+
+  pi.latestSession().emit({
+    type: "tool_execution_start",
+    toolCallId: "tool-1",
+    toolName: "mcp",
+    args: { tool: "test_mcp_echo_ping" },
+  });
+
+  await vi.waitFor(() =>
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "timeline",
+        item: expect.objectContaining({
+          name: "test_mcp.echo_ping",
+          mcp: { server: "test_mcp", tool: "echo_ping" },
+        }),
+      }),
+    ),
+  );
+});
 
 test("forwards launch-context env to the Pi process launch", async () => {
   const pi = new FakePi();
@@ -4375,6 +4405,9 @@ describe("PiRpcAgentClient", () => {
       paseo: {
         url: "http://127.0.0.1:6767/mcp/agents?callerAgentId=agent-1",
         headers: { Authorization: "Bearer token" },
+        // Pi keeps MCP tools out of the model's tool list by default, but the voice prompt tells
+        // the agent to call `speak` directly.
+        toolExposure: { speak: "direct" },
       },
       local: { command: "node", args: ["server.js"], env: { KEY: "`${x}`" } },
     });
@@ -4403,7 +4436,10 @@ describe("PiRpcAgentClient", () => {
     expect(actualLaunch.session).toBe(persistence.nativeHandle);
     expect(actualLaunch.argv).not.toContain("--mcp-config");
     expect(await readRegisteredMcpServers(actualLaunch.extensionPaths[0]!)).toEqual({
-      paseo: { url: "http://127.0.0.1:7777/mcp/agents?callerAgentId=agent-2" },
+      paseo: {
+        url: "http://127.0.0.1:7777/mcp/agents?callerAgentId=agent-2",
+        toolExposure: { speak: "direct" },
+      },
     });
   });
 

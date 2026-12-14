@@ -119,6 +119,7 @@ import type {
 import { PiUsagePoller, type PiUsagePollScheduler } from "./usage-poller.js";
 import { PiFirstTokenTimer, piReplyStep, piSessionMetrics } from "./metrics.js";
 import { type MeasuredStep, measuredTurnMetrics, TurnMeter } from "../turn-metrics.js";
+import { PASEO_MCP_SERVER_NAME } from "../../runtime-mcp-config.js";
 import { createSessionMetricsReporter } from "../metrics.js";
 import {
   mapToolDetail,
@@ -197,6 +198,7 @@ const PI_CAPABILITIES: AgentCapabilityFlags = {
   supportsSessionListing: true,
   supportsDynamicModes: true,
   supportsMcpServers: false,
+  supportsAppendSystemPrompt: true,
   supportsReasoningStream: true,
   supportsToolInvocations: true,
   supportsRewindConversation: true,
@@ -305,6 +307,7 @@ interface PiMcpServerConfig {
   env?: Record<string, string>;
   url?: string;
   headers?: Record<string, string>;
+  toolExposure?: Record<string, "direct">;
 }
 
 // Pi's built-in MCP extension takes servers from Paseo's extension; pi-mcp-adapter replaces it
@@ -566,7 +569,10 @@ function toPiBuiltinMcpServers(
         `Pi's built-in MCP cannot register SSE server "${name}": use streamable HTTP or load pi-mcp-adapter.`,
       );
     }
-    piServers[name] = toPiMcpConfig(config);
+    piServers[name] =
+      name === PASEO_MCP_SERVER_NAME
+        ? { ...toPiMcpConfig(config), toolExposure: { speak: "direct" } }
+        : toPiMcpConfig(config);
   }
   return piServers;
 }
@@ -1264,7 +1270,12 @@ export class PiRpcAgentSession implements AgentSession {
     this.closeAfterHistory = options.closeAfterHistory ?? false;
     this.extensionTimeoutMs = options.extensionTimeoutMs ?? DEFAULT_PI_EXTENSION_RESULT_TIMEOUT_MS;
     this.logger = options.logger;
-    this.extensionHost = createPiExtensionHost(this.logger);
+    this.extensionHost = createPiExtensionHost(
+      this.logger,
+      undefined,
+      undefined,
+      this.mcpServerNames(),
+    );
     this.extensionHost.follow((event) => {
       if (!this.closeController.signal.aborted) this.emit(event);
     });
@@ -1486,6 +1497,10 @@ export class PiRpcAgentSession implements AgentSession {
     };
   }
 
+  private mcpServerNames(): string[] {
+    return Object.keys(this.config.mcpServers ?? {});
+  }
+
   async *streamHistory(): AsyncGenerator<AgentStreamEvent> {
     try {
       await this.requestEntryCapture("history");
@@ -1496,7 +1511,7 @@ export class PiRpcAgentSession implements AgentSession {
         history.userEntries,
         {},
         // At most eight 2 MiB child files per replay; later cards retain their summaries.
-        createPiExtensionHost(this.logger, undefined, 16 * 1024 * 1024),
+        createPiExtensionHost(this.logger, undefined, 16 * 1024 * 1024, this.mcpServerNames()),
         this.closeController.signal,
       );
       this.lastReply ??= replay.lastReply;
@@ -2512,17 +2527,20 @@ export class PiRpcAgentSession implements AgentSession {
     this.emitToolCallEvent(event.toolCallId, toolCall, status, result, error);
     if (images.length === 0) return;
     const turnId = this.currentTurnIdForEvent();
-    this.emitAsync(() => this.renderToolResultImages(images, turnId));
+    this.emitAsync(() => this.renderToolResultImages(images, turnId, event.toolCallId));
   }
 
   private async renderToolResultImages(
     images: ProviderImageOutput[],
     turnId: string | undefined,
+    toolCallId: string,
   ): Promise<AgentStreamEvent[]> {
     const events: AgentStreamEvent[] = [];
-    for (const image of images) {
+    for (const [imageIndex, image] of images.entries()) {
       const imageItem = await renderProviderImageOutputAsAssistantMarkdown(image, {
         materialize: materializeProviderImage,
+        toolCallId,
+        imageIndex,
       });
       if (imageItem && !this.closed) {
         events.push({
@@ -2697,6 +2715,7 @@ export class PiRpcAgentSession implements AgentSession {
       type: "tool_call" as const,
       callId: toolCallId,
       name: mapping?.name ?? toolCall.toolName,
+      ...(mapping?.mcp ? { mcp: mapping.mcp } : {}),
       detail,
     };
     const item =

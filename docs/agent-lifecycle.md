@@ -46,17 +46,18 @@ Reload releases the old runtime before resuming its durable session: an idle pro
 still own an exclusive writer. A close failure retains that runtime for cleanup and blocks the
 replacement. Once closure succeeds, a failed resume leaves the durable agent closed and retryable.
 
-Idle resumable runtimes are collected after one hour without activity, checked once a minute.
-Collection releases the process and preserves the agent record, conversation, relationships, and
-provider session. The next prompt resumes that session. Set `agents.idleRuntimeCleanup: false` in
-host config to disable automatic collection. The host setting applies immediately; config-file edits
-apply on reload. Disabling invalidates pending safety checks and close admission. A close already
-started finishes. Re-enabling keeps the existing idle timestamps.
+Settled resumable runtimes (`idle` or `error`) without pending work are collected after one hour
+without activity, checked once a minute. Collection releases the process and preserves the agent's
+persisted record, error attention and details, timeline, relationships, and resumable provider
+session. The next prompt resumes that session. Set `agents.idleRuntimeCleanup: false` in host
+config to disable automatic collection. The host setting applies immediately; config-file edits apply
+on reload. Disabling invalidates pending safety checks and close admission. A close already started
+finishes. Re-enabling keeps the existing idle timestamps.
 
 Foreground runs, permissions and responses, queued deliveries, lifecycle operations, and working
 managed or native descendants prevent collection. Outstanding local or remote finish subscriptions
 also protect their caller, including registration, recovery and notification dispatch acknowledgment.
-An idle managed child can still own background work.
+A settled managed child can still own background work.
 
 The daemon baseline always applies. An optional provider `canStopRuntime()` adds a veto: false,
 errors and timeouts retain ownership, while true cannot override daemon blockers. Without a provider
@@ -334,7 +335,7 @@ Cascade is what keeps subagent fleets from outliving their orchestrator.
 
 Workspace archive is a separate lifecycle. Archiving or removing a worktree can close a surviving
 agent record without setting the agent's `archivedAt`, while its `workspaceId` still points at the
-archived workspace. History navigation must not infer workspace lifecycle from `agent.archivedAt`
+archived workspace. Agent navigation must not infer workspace lifecycle from `agent.archivedAt`
 or mutate either lifecycle. The workspace route asks the daemon for authoritative recovery state;
 the route exposes explicit Unarchive and Restore actions.
 
@@ -359,7 +360,7 @@ hides the row by the latest local intent, so a late remove or upsert from a supe
 does not flip it back. Tabs and layout are purged only once the undo window closes with the
 archive committed.
 
-History navigation opens the selected agent without changing either archive state. Workspace
+Opening an archived agent shows it without changing either archive state. Workspace
 **Unarchive**, **Restore**, Undo, and reopening the directory recover the agents closed by that
 workspace archive, including
 after a daemon restart or after the toast expires. Agents archived individually beforehand stay
@@ -367,10 +368,36 @@ archived. A failed worktree recreation leaves the workspace and its agents archi
 Each recovered agent runs the provider's native unarchive hook before interactive resume and
 history hydration.
 
+### Archive heads
+
+The host keeps the latest archives in memory as two synced collections
+(`packages/server/src/server/archive/`), so the app lists and searches them without a request:
+
+| Collection          | Holds                                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `workspace.archive` | The host's latest 100 archived workspaces and its latest 100 archived in the background, each with up to 50 titled agents |
+| `agent.archive`     | The latest 100 archived agents of one workspace                                                                           |
+
+Each head says whether it is `complete`. A search over a complete head is the whole answer. Past a
+cut head, a typed search asks the host (`workspace.archive.list`, `fetch_agent_history`), and the end
+of the list pages on from the head's last row. A workspace row carries the agent titles the host
+matches on, so a local match and a host match agree. A typed search matches the heads on the
+keystroke. With nothing typed, the heads answer like a host that replied at once, so Archived lands
+its agents above its workspaces whichever head arrived first.
+
+The heads rebuild only on changes that touch a row: a workspace or project mutation, an archived
+agent that changed, or a changed title on an agent of an archived workspace. A streaming agent
+writes its record on every turn; those writes must not read the heads, and `archive-heads.test.ts`
+holds that.
+
+The app holds every host's workspace head and the open workspace's agent head while it is in the
+foreground. A reconnect resumes from the cursor and keeps the last head readable meanwhile. Hosts
+without `server_info.features.archiveHeads` are asked on every search.
+
 Opening an agent is a navigation choice, independent of whether its details are cached. The
 layout retains that choice across reload while the panel fetches the agent from the daemon.
 Once the daemon reports the agent active, its tab follows normal archive propagation again.
-An empty active list cannot cancel an explicit History selection. Agent-detail loading does
+An empty active list cannot cancel an explicit agent selection. Agent-detail loading does
 not own selection or release the explicit open.
 
 Persisted resume, native restore, and both live and stored-only archive enter the same per-agent

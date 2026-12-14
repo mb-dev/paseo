@@ -99,15 +99,26 @@ export const ptBR: TranslationResources = {
       workspacePlaceholder: "Pesquisar espaços de trabalho...",
       actionPlaceholder: "Pesquisar ações...",
       searchingFiles: "Pesquisando arquivos...",
+      searchingArchived: "Pesquisando arquivados…",
+      clearSearch: "Limpar pesquisa",
       noMatches: "Nenhuma correspondência",
       actions: "Ações",
       agent: "Agente",
       files: "Arquivos",
       workspaces: "Espaços de trabalho",
       recentWorkspaces: "Espaços de trabalho recentes",
+      archivedWorkspaces: "Espaços de trabalho arquivados",
+      moreArchivedAgents: "Mais agentes arquivados",
+      moreArchivedWorkspaces: "Mais espaços de trabalho arquivados",
+      recentlyArchived: "Arquivados recentemente",
+      showAllArchived: "Mostrar todos os arquivados",
+      showAllArchivedAgents: "Mostrar todos os agentes arquivados",
+      archivedPlaceholder: "Pesquisar arquivados...",
+      noArchivedWorkspaces: "Nenhum workspace arquivado",
       tabs: {
         all: "Tudo",
         workspaces: "Espaços de trabalho",
+        archived: "Arquivados",
         actions: "Ações",
       },
       newAgent: "Novo agente",
@@ -339,44 +350,17 @@ export const ptBR: TranslationResources = {
       unarchiving: "Desarquivando...",
     },
   },
-  sessions: {
-    title: "Histórico de agentes",
-    empty: "Nenhuma sessão ainda",
-    noMatches: "Nenhuma sessão corresponde",
-    tooManyMatches: "Muitos resultados — refine a busca",
-    hostLoadFailed: "{{host}}: Não foi possível carregar o histórico",
-    searchPlaceholder: "Buscar no histórico",
-    actions: {
-      loadMore: "Carregar mais",
-      clearSearch: "Limpar busca",
-    },
+  archivedAgents: {
+    title: "Agentes arquivados",
+    empty: "Nenhum agente arquivado",
+    showAll: "Mostrar todos",
+    loading: "Carregando...",
+    loadFailed: "Não foi possível carregar os agentes arquivados: {{message}}",
   },
   agentList: {
     fallbackTitle: "Nova sessão",
-    dateSections: {
-      recent: "Recentes",
-      today: "Hoje",
-      yesterday: "Ontem",
-      thisWeek: "Esta semana",
-      thisMonth: "Este mês",
-      older: "Mais antigas",
-    },
-    status: {
-      initializing: "Iniciando",
-      idle: "Ocioso",
-      running: "Em execução",
-      error: "Erro",
-      closed: "Fechada",
-    },
     badges: {
       archived: "Arquivado",
-      pending: "{{count}} pendente(s)",
-      attention: "Atenção",
-    },
-    archiveSheet: {
-      hostOffline: "Host offline",
-      runningAgent: "Este agente ainda está em execução. Arquivá-lo interromperá o agente.",
-      archive: "Arquivar",
     },
   },
   message: {
@@ -446,8 +430,19 @@ export const ptBR: TranslationResources = {
       answerPlaceholder: "Digite sua resposta...",
       otherPlaceholder: "Outro...",
     },
+    waitingOnAgents: "Aguardando agentes",
+    agentHeartbeats: {
+      title: "Heartbeats",
+      pillOne: "1 heartbeat",
+      pillMany: "{{count}} heartbeats",
+      next: "próximo {{time}}",
+      paused: "Pausado",
+      runNow: "Executar agora",
+      pause: "Pausar",
+      resume: "Retomar",
+      manage: "Gerenciar heartbeats",
+    },
     backgroundWork: {
-      heartbeat: "Batimento",
       pillOne: "1 tarefa em segundo plano",
       pillMany: "{{count}} tarefas em segundo plano",
       notRunning: "Não está mais em execução",
@@ -539,19 +534,14 @@ export const ptBR: TranslationResources = {
       hostOffline: "{{hostName}} está offline",
       cannotReachHost: "Não é possível acessar {{hostName}}",
       hostStatus: "Status do host: {{status}}",
-      needsHostUpgrade: "Atualize o host para restaurar este workspace",
+      needsHostUpgrade: "Atualize o host para desarquivar este workspace",
       manageHost: "Gerenciar host",
       recovery: {
-        archivedTitle: "Workspace arquivado",
-        restoreDescription:
-          "Restaure {{workspaceName}} para voltar aos seus agentes. A worktree usará a branch {{branch}}.",
-        restoreWithoutBranchDescription: "Restaure {{workspaceName}} para voltar aos seus agentes.",
-        unarchiveDescription:
-          "{{workspaceName}} está arquivado. Desarquive-o para abri-lo novamente.",
-        restoreAction: "Restaurar",
+        archived: "Arquivado",
+        archivedAgo: "Arquivado {{time}}",
+        branch: "Branch",
         unarchiveAction: "Desarquivar",
-        restoringTitle: "Restaurando workspace",
-        restoringAction: "Restaurando...",
+        unarchivingAction: "Desarquivando...",
         unavailableTitle: "Workspace indisponível",
         checkFailedTitle: "Não foi possível verificar o workspace",
       },
@@ -815,6 +805,7 @@ export const ptBR: TranslationResources = {
         preparingTerminal: "Preparando aba de terminal",
         preparingTerminalTooltip: "Preparando terminal...",
         newBrowser: "Novo navegador",
+        reopenClosedTab: "Reabrir aba fechada",
         maximizePane: "Maximizar painel",
         restorePane: "Restaurar painel",
         closePane: "Fechar painel",
@@ -847,6 +838,9 @@ export const ptBR: TranslationResources = {
           "Agente recarregado, mas o histórico do provedor não corresponde a este chat, então não foi sincronizado",
         failedToReloadAgent: "Falha ao recarregar agente",
         failedToCloseAgent: "Falha ao fechar agente",
+        agentArchived: "Agente arquivado",
+        agentsArchivedCount: "{{count}} agentes arquivados",
+        undoArchive: "Desfazer",
       },
       confirmations: {
         unsavedTitle: "Alterações não salvas",
@@ -1109,6 +1103,10 @@ export const ptBR: TranslationResources = {
           deletedLines: "{{count}} linhas removidas",
           unpushedCommit: "{{count}} commit não enviado",
           unpushedCommits: "{{count}} commits não enviados",
+          runningAgent:
+            "{{count}} agente em execução será interrompido (Desfazer não retoma um turno interrompido)",
+          runningAgents:
+            "{{count}} agentes em execução serão interrompidos (Desfazer não retoma um turno interrompido)",
         },
       },
       diff: {
@@ -1357,11 +1355,14 @@ export const ptBR: TranslationResources = {
       projectUnavailable: "O projeto não está mais disponível",
     },
     statusGroupAccessibility: "Grupo {{label}}",
+    heartbeatCount_one: "{{count}} batimento",
+    heartbeatCount_other: "{{count}} batimentos",
     statusBucket: {
       needsInput: "Precisa de resposta",
       failed: "Com falha",
       readyToReview: "Para revisar",
       working: "Em execução",
+      waiting: "Aguardando",
       done: "Concluído",
     },
     display: {
@@ -1373,12 +1374,15 @@ export const ptBR: TranslationResources = {
         created: "Criação",
         manual: "Manual",
         lastPrompt: "Último prompt",
+        status: "Status",
+        statusChange: "Mudança de status",
         updateHost: "Atualize os hosts para ordenar os espaços de trabalho",
       },
       grouping: {
         label: "Agrupamento",
         project: "Projeto",
         status: "Status",
+        none: "Nenhum",
         labels: "Etiquetas",
       },
       titleSource: {
@@ -1395,6 +1399,8 @@ export const ptBR: TranslationResources = {
         checks: "Verificações",
         services: "Serviços",
         labels: "Etiquetas",
+        waitingCount: "Contagem de espera",
+        heartbeats: "Batimentos",
         diff: "Estatísticas de diff",
         timestamp: "Última atividade",
       },
@@ -1414,11 +1420,19 @@ export const ptBR: TranslationResources = {
     },
     filterEmpty: {
       title: "Nenhum espaço de trabalho corresponde",
-      description: "Altere ou limpe os filtros da barra lateral para ver espaços de trabalho.",
       clear: "Limpar filtros",
+    },
+    archived: {
+      title: "Arquivados",
+      unarchive: "Desarquivar",
+      unarchiving: "Desarquivando",
+      showAll: "Mostrar tudo",
     },
     pinned: {
       title: "Fixados",
+    },
+    plugins: {
+      title: "Plugins",
     },
     host: {
       noHost: "Nenhum host",
@@ -1431,6 +1445,7 @@ export const ptBR: TranslationResources = {
       hosts: "Hosts",
       settings: "Configurações",
       closeSidebar: "Fechar barra lateral",
+      more: "Mais",
       moreActions: "Mais ações",
     },
     footer: {
@@ -1448,7 +1463,6 @@ export const ptBR: TranslationResources = {
       appName: "Paseo",
     },
     sections: {
-      sessions: "Histórico",
       search: "Buscar",
       schedules: "Agendamentos",
     },
@@ -1472,7 +1486,19 @@ export const ptBR: TranslationResources = {
       confirmations: {
         removeTitle: "Remover projeto?",
         removeMessage:
-          'Remover "{{projectName}}" da barra lateral?\n\nOs arquivos no disco não serão alterados.',
+          'Remover "{{projectName}}"?\n\nIsso removerá o projeto do Paseo. Os arquivos no disco não serão alterados.',
+        removeMessageWithWorkspaces:
+          'Remover "{{projectName}}"?\n\nIsso arquivará {{workspaces}} e fechará os terminais. Os arquivos no disco não serão alterados.',
+        removeMessageWithAgents:
+          'Remover "{{projectName}}"?\n\nIsso arquivará {{workspaces}} e {{agents}}, e fechará os terminais. Os arquivos no disco não serão alterados.',
+        removeMessageWithRunningAgents:
+          'Remover "{{projectName}}"?\n\nIsso arquivará {{workspaces}} e interromperá {{runningAgents}} (arquivando {{agents}} e fechando os terminais). Os arquivos no disco não serão alterados.',
+        workspaceCount_one: "{{count}} workspace",
+        workspaceCount_other: "{{count}} workspaces",
+        agentCount_one: "{{count}} agente",
+        agentCount_other: "{{count}} agentes",
+        runningAgentCount_one: "{{count}} agente em execução",
+        runningAgentCount_other: "{{count}} agentes em execução",
         removeConfirm: "Remover",
         cancel: "Cancelar",
       },
@@ -1483,7 +1509,8 @@ export const ptBR: TranslationResources = {
       },
       empty: {
         title: "Nenhum projeto ainda",
-        description: "Adicione um projeto para começar",
+        addProjectDescription: "Abrir uma pasta ou repositório",
+        importSessionDescription: "Continuar uma sessão anterior do agente",
       },
     },
     workspace: {
@@ -1504,6 +1531,7 @@ export const ptBR: TranslationResources = {
         menu: "Ações do workspace",
         newWorkspace: "Novo workspace",
         showMore: "Mostrar mais",
+        showMoreCount: "Mostrar mais {{count}}",
         showLess: "Mostrar menos",
         createWorkspaceFor: "Criar um novo workspace para {{projectName}}",
         copyPath: "Copiar caminho",
@@ -1822,26 +1850,6 @@ export const ptBR: TranslationResources = {
       loading: "Carregando logs do daemon...",
       unavailable: "Nenhum log do daemon disponível.",
       loadFailed: "Não foi possível carregar logs do daemon: {{message}}",
-    },
-  },
-  openProject: {
-    tiles: {
-      addProject: {
-        title: "Adicionar um projeto",
-        description: "Abra uma pasta na sua máquina",
-      },
-      importSession: {
-        title: "Importar sessão",
-        description: "Importe sessões externas recentes da CLI",
-      },
-      setupProviders: {
-        title: "Configurar provedores",
-        description: "Configure Claude Code, Codex e outros",
-      },
-      pairDevice: {
-        title: "Parear dispositivo",
-        description: "Conecte seu celular a este daemon",
-      },
     },
   },
   projectPicker: {
@@ -2478,6 +2486,7 @@ export const ptBR: TranslationResources = {
     pillLabelOne: "1 subagente",
     pillLabelMany: "{{count}} subagentes",
     pillLabelWorking: "{{count}} em execução",
+    pillLabelWaiting: "{{count}} aguardando",
     pillLabelFailed: "{{count}} com falha",
     pillLabelNeedsInputOne: "1 precisa de resposta",
     pillLabelNeedsInputMany: "{{count}} precisam de resposta",
@@ -2722,6 +2731,7 @@ export const ptBR: TranslationResources = {
       resettingNow: "redefinindo agora",
       resetsIn: "redefine em {{duration}}",
       retryingIn: "Nova tentativa em {{duration}}",
+      deferredRetry: "Limite de taxa · nova tentativa em {{duration}}",
       resetsAtWeekday: "{{weekday}} {{time}}",
       resetsAtDate: "{{date}}, {{time}}",
       limitReached: "Limite atingido",
@@ -3171,6 +3181,7 @@ export const ptBR: TranslationResources = {
           midnight: "Midnight",
           claude: "Claude",
           ghostty: "Ghostty",
+          nikus: "Nikus",
           pureBlack: "Preto puro",
           auto: "Sistema",
         },
@@ -3198,6 +3209,12 @@ export const ptBR: TranslationResources = {
           title: "Rodapé",
           description:
             "Escolha quais linhas aparecem na parte inferior da barra lateral e em que ordem. Adicionar projeto e a linha de ícones sempre aparecem",
+        },
+        plugins: {
+          title: "Plugins",
+        },
+        more: {
+          title: "Menu Mais",
         },
         moveUp: "Mover para cima",
         moveDown: "Mover para baixo",
@@ -3275,6 +3292,7 @@ export const ptBR: TranslationResources = {
         archiveWorkspace: "Arquivar workspace",
         newTab: "Nova aba",
         closeCurrentTab: "Fechar aba atual",
+        reopenClosedTab: "Reabrir aba fechada",
         jumpToWorkspace: "Ir para workspace",
         switchRecentWorkspace: "Alternar workspace recente",
         switchRecentWorkspaceReverse: "Alternar workspace recente (reverso)",
@@ -3297,6 +3315,7 @@ export const ptBR: TranslationResources = {
         newTerminal: "Novo terminal",
         searchFiles: "Pesquisar arquivos",
         toggleCommandCenter: "Alternar central de comandos",
+        showArchived: "Mostrar arquivados",
         showKeyboardShortcuts: "Mostrar atalhos de teclado",
         toggleLeftSidebar: "Alternar barra lateral esquerda",
         toggleRightSidebar: "Alternar painel lateral",
@@ -3897,6 +3916,8 @@ export const ptBR: TranslationResources = {
         saving: "Salvando...",
         cancel: "Cancelar",
       },
+      dangerZone: "Zona de perigo",
+      removeHint: "Remove este projeto do Paseo sem excluir os arquivos no disco",
     },
   },
   externalProtocolPrompt: {
