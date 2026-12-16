@@ -1,11 +1,13 @@
 import type { DaemonHelloRejection } from "@getpaseo/client/internal/daemon-client";
 import type { TFunction } from "i18next";
+import { WEB_SIGN_IN_REQUIRED_REASON } from "@/runtime/web-sign-in";
 
 export const SUPPORTED_CREDENTIAL_KINDS = ["password"] as const;
 export type SupportedCredentialKind = (typeof SUPPORTED_CREDENTIAL_KINDS)[number];
 
 export type HostRefusalAction =
   | { kind: "enter_password" }
+  | { kind: "web_sign_in" }
   | { kind: "pair_link" }
   | { kind: "scan_qr" }
   | { kind: "update_app" }
@@ -64,6 +66,15 @@ function resolveKnownHostRefusal(
       hostMessage: null,
       shortStatus: t("hostRefusal.shortStatus.passwordRequired"),
       primaryAction: { kind: "enter_password" },
+    };
+  }
+  if (reason === WEB_SIGN_IN_REQUIRED_REASON) {
+    return {
+      title: t("hostRefusal.webSignIn.title"),
+      description: t("hostRefusal.webSignIn.description"),
+      hostMessage: null,
+      shortStatus: t("hostRefusal.shortStatus.signInRequired"),
+      primaryAction: { kind: "web_sign_in" },
     };
   }
   if (reason === "incompatible_protocol") {
@@ -157,6 +168,8 @@ export function getHostRefusalActionLabel(action: HostRefusalAction, t: TFunctio
   switch (action.kind) {
     case "enter_password":
       return t("hostRefusal.actions.enterPassword");
+    case "web_sign_in":
+      return t("hostRefusal.actions.signIn");
     case "pair_link":
       return t("hostRefusal.actions.pairLink");
     case "scan_qr":

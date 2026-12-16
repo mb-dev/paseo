@@ -25,6 +25,12 @@ import {
   createDesktopDaemonTransportFactory,
 } from "@/desktop/daemon/desktop-daemon-transport";
 import type { DesktopDaemonTransportTarget } from "@/desktop/daemon/desktop-daemon";
+import {
+  WEB_SIGN_IN_REQUIRED_REASON,
+  checkWebSignIn,
+  webSignInOrigin,
+  type WebSignInState,
+} from "@/runtime/web-sign-in";
 
 export interface DaemonProbeClient {
   readonly lastError: string | null;
@@ -43,6 +49,7 @@ export interface DaemonConnectionDependencies<TClient extends DaemonProbeClient>
   createDesktopTransportFactory(): DaemonClientConfig["transportFactory"] | null;
   buildDesktopTransportUrl(input: DesktopDaemonTransportTarget): string;
   createClient(config: DaemonClientConfig): TClient;
+  checkWebSignIn?: (origin: string) => Promise<WebSignInState>;
 }
 
 const defaultDaemonConnectionDependencies: DaemonConnectionDependencies<DaemonClient> = {
@@ -139,6 +146,15 @@ export class DaemonConnectionTestError extends Error {
     this.authFailureReason =
       details.authFailureReason ?? deriveAuthFailureReason(this.helloRejection);
   }
+}
+
+/** The refusal a web sign-in host reports when its gateway wants a new sign-in. */
+export function createWebSignInRequiredError(): DaemonConnectionTestError {
+  return new DaemonConnectionTestError("Sign in required", {
+    reason: "Sign in required",
+    lastError: null,
+    helloRejection: { reason: WEB_SIGN_IN_REQUIRED_REASON, accepts: [] },
+  });
 }
 
 export function getConnectionHelloRejection(error: unknown): DaemonHelloRejection | null {
@@ -356,7 +372,23 @@ export async function connectToDaemon(
   const config = await buildClientConfig(connection, options?.serverId, options, deps);
   let serverId = options?.serverId;
   config.logger = deps.createLogger(() => serverId);
-  const result = await connectAndProbe(config, resolveTimeout(connection, options), deps);
-  serverId = result.serverId;
-  return result;
+  try {
+    const result = await connectAndProbe(config, resolveTimeout(connection, options), deps);
+    serverId = result.serverId;
+    return result;
+  } catch (error) {
+    // A failed upgrade can't say why. On a web sign-in host, ask the gateway
+    // whether the sign-in lapsed before calling it a network problem.
+    if (
+      connection.type === "directTcp" &&
+      connection.webSignIn &&
+      !getConnectionHelloRejection(error)
+    ) {
+      const check = deps.checkWebSignIn ?? checkWebSignIn;
+      if ((await check(webSignInOrigin(connection.endpoint))) === "signedOut") {
+        throw createWebSignInRequiredError();
+      }
+    }
+    throw error;
+  }
 }

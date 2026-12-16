@@ -2235,6 +2235,10 @@ export const ptBR: TranslationResources = {
       title: "Senha necessária",
       description: "Digite a senha deste host para conectar.",
     },
+    webSignIn: {
+      title: "Login necessário",
+      description: "Seu login neste host expirou. Entre novamente para reconectar.",
+    },
     incorrectPassword: {
       title: "Senha incorreta",
       description: "A senha salva foi recusada por este host.",
@@ -2255,12 +2259,14 @@ export const ptBR: TranslationResources = {
     },
     messageFromHost: "Mensagem de {{hostName}}: “{{message}}”",
     shortStatus: {
+      signInRequired: "Login necessário",
       passwordRequired: "Senha necessária",
       updateRequired: "Atualização necessária",
       pairingRequired: "Pareamento necessário",
       refused: "Recusado",
     },
     actions: {
+      signIn: "Entrar novamente",
       enterPassword: "Digitar senha",
       pairLink: "Colar link de pareamento",
       scanQr: "Escanear código QR",
@@ -2279,6 +2285,10 @@ export const ptBR: TranslationResources = {
     hostPassword: {
       title: "Senha de {{host}}",
       label: "Senha do host",
+    },
+    webSignIn: {
+      title: "Entrar",
+      close: "Fechar",
     },
     hostConfirmation: {
       title: "Conectar a este host?",

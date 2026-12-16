@@ -2250,6 +2250,11 @@ export const fr: TranslationResources = {
       title: "Mot de passe requis",
       description: "Saisissez le mot de passe de cet hôte pour vous connecter.",
     },
+    webSignIn: {
+      title: "Connexion requise",
+      description:
+        "Votre connexion à cet hôte a expiré. Reconnectez-vous pour rétablir la liaison.",
+    },
     incorrectPassword: {
       title: "Mot de passe incorrect",
       description: "Le mot de passe enregistré a été refusé par cet hôte.",
@@ -2270,12 +2275,14 @@ export const fr: TranslationResources = {
     },
     messageFromHost: "Message de {{hostName}} : « {{message}} »",
     shortStatus: {
+      signInRequired: "Connexion requise",
       passwordRequired: "Mot de passe requis",
       updateRequired: "Mise à jour requise",
       pairingRequired: "Appairage requis",
       refused: "Refusé",
     },
     actions: {
+      signIn: "Se reconnecter",
       enterPassword: "Saisir le mot de passe",
       pairLink: "Coller le lien d'appairage",
       scanQr: "Scanner le code QR",
@@ -2294,6 +2301,10 @@ export const fr: TranslationResources = {
     hostPassword: {
       title: "Mot de passe pour {{host}}",
       label: "Mot de passe de l’hôte",
+    },
+    webSignIn: {
+      title: "Se connecter",
+      close: "Fermer",
     },
     hostConfirmation: {
       title: "Se connecter à cet hôte ?",

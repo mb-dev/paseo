@@ -2226,6 +2226,10 @@ export const ko: TranslationResources = {
       title: "비밀번호가 필요합니다",
       description: "연결하려면 이 호스트의 비밀번호를 입력하세요.",
     },
+    webSignIn: {
+      title: "로그인 필요",
+      description: "이 호스트의 로그인이 만료되었습니다. 다시 연결하려면 다시 로그인하세요.",
+    },
     incorrectPassword: {
       title: "비밀번호가 올바르지 않습니다",
       description: "저장된 비밀번호가 이 호스트에서 거부되었습니다.",
@@ -2246,12 +2250,14 @@ export const ko: TranslationResources = {
     },
     messageFromHost: "{{hostName}}의 메시지: “{{message}}”",
     shortStatus: {
+      signInRequired: "로그인 필요",
       passwordRequired: "비밀번호 필요",
       updateRequired: "업데이트 필요",
       pairingRequired: "페어링 필요",
       refused: "거부됨",
     },
     actions: {
+      signIn: "다시 로그인",
       enterPassword: "비밀번호 입력",
       pairLink: "페어링 링크 붙여넣기",
       scanQr: "QR 코드 스캔",
@@ -2270,6 +2276,10 @@ export const ko: TranslationResources = {
     hostPassword: {
       title: "{{host}}의 비밀번호",
       label: "호스트 비밀번호",
+    },
+    webSignIn: {
+      title: "로그인",
+      close: "닫기",
     },
     hostConfirmation: {
       title: "이 호스트에 연결할까요?",

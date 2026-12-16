@@ -25,7 +25,13 @@ import {
 import { z } from "zod";
 
 export { DirectTcpHostConnectionSchema };
-export type DirectTcpHostConnection = Omit<WireDirectTcpHostConnection, "password">;
+export type DirectTcpHostConnection = Omit<WireDirectTcpHostConnection, "password"> & {
+  /**
+   * The address sits behind an HTTPS gateway that wants a browser sign-in
+   * (see `runtime/web-sign-in.ts`). App-only: never sent to a daemon.
+   */
+  webSignIn?: boolean;
+};
 
 export interface DirectSocketHostConnection {
   id: string;
@@ -148,7 +154,7 @@ function hostConnectionEquals(left: HostConnection, right: HostConnection): bool
   if (left.type === "routed" && right.type === "routed")
     return left.originServerId === right.originServerId;
   if (left.type === "directTcp" && right.type === "directTcp") {
-    return left.endpoint === right.endpoint && (left.useTls ?? false) === (right.useTls ?? false);
+    return directTcpConnectionEquals(left, right);
   }
   if (left.type === "directSocket" && right.type === "directSocket") {
     return left.path === right.path;
@@ -168,6 +174,17 @@ function hostConnectionEquals(left: HostConnection, right: HostConnection): bool
   }
 
   return false;
+}
+
+function directTcpConnectionEquals(
+  left: DirectTcpHostConnection,
+  right: DirectTcpHostConnection,
+): boolean {
+  return (
+    left.endpoint === right.endpoint &&
+    (left.useTls ?? false) === (right.useTls ?? false) &&
+    (left.webSignIn ?? false) === (right.webSignIn ?? false)
+  );
 }
 
 function remoteSshConnectionEquals(
@@ -564,6 +581,7 @@ const StoredHostConnectionSchema = z.discriminatedUnion("type", [
     endpoint: z.string(),
     useTls: z.boolean().optional(),
     password: z.string().optional(),
+    webSignIn: z.boolean().optional(),
   }),
   z.strictObject({
     id: z.string().optional(),
@@ -616,7 +634,13 @@ function normalizeStoredConnection(connection: StoredHostConnection): HostConnec
         endpoint,
         useTls: connection.useTls,
       });
-      return { id: parsed.id, type: parsed.type, endpoint: parsed.endpoint, useTls: parsed.useTls };
+      return {
+        id: parsed.id,
+        type: parsed.type,
+        endpoint: parsed.endpoint,
+        useTls: parsed.useTls,
+        ...(connection.webSignIn ? { webSignIn: true } : {}),
+      };
     } catch {
       return null;
     }

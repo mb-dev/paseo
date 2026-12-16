@@ -2253,6 +2253,10 @@ export const es: TranslationResources = {
       title: "Contraseña requerida",
       description: "Introduce la contraseña de este host para conectar.",
     },
+    webSignIn: {
+      title: "Inicio de sesión necesario",
+      description: "Tu sesión en este host caducó. Vuelve a iniciar sesión para reconectar.",
+    },
     incorrectPassword: {
       title: "Contraseña incorrecta",
       description: "Este host rechazó la contraseña guardada.",
@@ -2273,12 +2277,14 @@ export const es: TranslationResources = {
     },
     messageFromHost: "Mensaje de {{hostName}}: «{{message}}»",
     shortStatus: {
+      signInRequired: "Inicio de sesión necesario",
       passwordRequired: "Contraseña requerida",
       updateRequired: "Actualización requerida",
       pairingRequired: "Emparejamiento requerido",
       refused: "Rechazado",
     },
     actions: {
+      signIn: "Volver a iniciar sesión",
       enterPassword: "Introducir contraseña",
       pairLink: "Pegar enlace de emparejamiento",
       scanQr: "Escanear código QR",
@@ -2297,6 +2303,10 @@ export const es: TranslationResources = {
     hostPassword: {
       title: "Contraseña de {{host}}",
       label: "Contraseña del host",
+    },
+    webSignIn: {
+      title: "Iniciar sesión",
+      close: "Cerrar",
     },
     hostConfirmation: {
       title: "¿Conectar con este host?",

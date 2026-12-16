@@ -2220,6 +2220,10 @@ export const ar: TranslationResources = {
       title: "كلمة المرور مطلوبة",
       description: "أدخل كلمة مرور هذا المضيف للاتصال.",
     },
+    webSignIn: {
+      title: "تسجيل الدخول مطلوب",
+      description: "انتهت صلاحية تسجيل دخولك إلى هذا المضيف. سجّل الدخول مرة أخرى لإعادة الاتصال.",
+    },
     incorrectPassword: {
       title: "كلمة مرور غير صحيحة",
       description: "رفض هذا المضيف كلمة المرور المحفوظة.",
@@ -2239,12 +2243,14 @@ export const ar: TranslationResources = {
     },
     messageFromHost: "رسالة من {{hostName}}: «{{message}}»",
     shortStatus: {
+      signInRequired: "تسجيل الدخول مطلوب",
       passwordRequired: "كلمة المرور مطلوبة",
       updateRequired: "التحديث مطلوب",
       pairingRequired: "الإقران مطلوب",
       refused: "مرفوض",
     },
     actions: {
+      signIn: "تسجيل الدخول مرة أخرى",
       enterPassword: "إدخال كلمة المرور",
       pairLink: "لصق رابط الإقران",
       scanQr: "مسح رمز QR",
@@ -2263,6 +2269,10 @@ export const ar: TranslationResources = {
     hostPassword: {
       title: "كلمة المرور لـ {{host}}",
       label: "كلمة مرور المضيف",
+    },
+    webSignIn: {
+      title: "تسجيل الدخول",
+      close: "إغلاق",
     },
     hostConfirmation: {
       title: "الاتصال بهذا المضيف؟",

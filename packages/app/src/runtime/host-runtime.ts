@@ -59,7 +59,18 @@ import { ConnectionOfferSchema, type ConnectionOffer } from "@getpaseo/protocol/
 import { HostConfirmations, type HostConfirmationRequest } from "./host-confirmation";
 import { shouldUseDesktopDaemon } from "@/desktop/daemon/desktop-daemon";
 import { isWeb } from "@/constants/platform";
-import { connectToDaemon, getConnectionHelloRejection } from "@/utils/test-daemon-connection";
+import {
+  connectToDaemon,
+  createWebSignInRequiredError,
+  getConnectionHelloRejection,
+} from "@/utils/test-daemon-connection";
+import {
+  checkWebSignIn,
+  parseWebSignInLink,
+  webSignInOrigin,
+  webSignInRequests,
+  type WebSignInAddress,
+} from "./web-sign-in";
 import { isPasswordRefusal } from "@/hosts/host-refusal";
 import { getOrCreateClientId } from "@/utils/client-id";
 import { z } from "zod";
@@ -1849,6 +1860,7 @@ export class HostRuntimeController {
         return;
       }
       if (state.status === "connected") this.learnRelaySecurity(client, connection.id);
+      if (state.status === "disconnected") this.checkLapsedWebSignIn(client, connection);
       // Switch evidence belongs to the socket it was measured against.
       if (state.status !== "connected") {
         this.resetSwitchCandidate();
@@ -1863,6 +1875,31 @@ export class HostRuntimeController {
         helloRejection: null,
       });
     });
+  }
+
+  private webSignInCheckInFlight = false;
+
+  /**
+   * The client reconnects on its own and can't tell a lapsed gateway sign-in
+   * from a network drop. Ask the gateway once per drop; a lapsed sign-in stops
+   * reconnecting and shows the sign-in refusal instead of "offline".
+   */
+  private checkLapsedWebSignIn(client: DaemonClient, connection: HostConnection): void {
+    if (connection.type !== "directTcp" || !connection.webSignIn) return;
+    if (this.webSignInCheckInFlight) return;
+    this.webSignInCheckInFlight = true;
+    void checkWebSignIn(webSignInOrigin(connection.endpoint))
+      .then((state) => {
+        if (state !== "signedOut" || this.activeClient !== client) return;
+        return this.failActiveConnection({
+          client,
+          connection,
+          error: createWebSignInRequiredError(),
+        });
+      })
+      .finally(() => {
+        this.webSignInCheckInFlight = false;
+      });
   }
 
   private async failActiveConnection(input: {
@@ -2510,10 +2547,44 @@ export class HostRuntimeStore {
    * confirms a link, submitting the same link again in this flow (the
    * password retry) does not ask again. A new flow asks again.
    */
+  /**
+   * Adds a host reached through an HTTPS sign-in gateway: sign in first unless
+   * the gateway already admits the app, then probe and save it.
+   */
+  async pairWebSignInHost(address: WebSignInAddress): Promise<LinkPairingResult> {
+    if ((await checkWebSignIn(address.origin)) !== "signedIn") {
+      if (!(await webSignInRequests.request(address.origin))) return { status: "cancelled" };
+    }
+    const result = await this.probeAndUpsertConnection({
+      connection: {
+        id: `direct:${address.endpoint}`,
+        type: "directTcp",
+        endpoint: address.endpoint,
+        useTls: true,
+        webSignIn: true,
+      },
+    });
+    return { status: "connected", ...result };
+  }
+
+  /** Signs in to a saved host's gateway again, then reconnects. False when the user closed the sign-in. */
+  async signInToHost(serverId: string): Promise<boolean> {
+    const host = this.hosts.find((entry) => entry.serverId === serverId);
+    const connection = host?.connections.find(
+      (entry) => entry.type === "directTcp" && entry.webSignIn,
+    );
+    if (!connection || connection.type !== "directTcp") return false;
+    if (!(await webSignInRequests.request(webSignInOrigin(connection.endpoint)))) return false;
+    await this.runProbeCycleNow(serverId, { clearRefusals: true });
+    return true;
+  }
+
   beginLinkPairing(): LinkPairing {
     let approvedOffer: ConnectionOffer | null = null;
     return {
       submit: async (link, password) => {
+        const webSignIn = parseWebSignInLink(link);
+        if (webSignIn) return this.pairWebSignInHost(webSignIn);
         const { offer, password: linkPassword } = parseOfferConnectionUrl(link);
         if (!approvedOffer || !isSameLinkedConnection(approvedOffer, offer)) {
           if (!(await this.confirmLink(offer))) return { status: "cancelled" };
@@ -2529,6 +2600,13 @@ export class HostRuntimeStore {
     url: string,
     target: PairingNavigationTarget,
   ): Promise<ConnectionLinkImport> {
+    const webSignIn = parseWebSignInLink(url);
+    if (webSignIn) {
+      const result = await this.pairWebSignInHost(webSignIn);
+      return result.status === "cancelled"
+        ? result
+        : { status: "connected", serverId: result.serverId };
+    }
     if (target === "openProject") {
       const { offer, password } = parseOfferConnectionUrl(url);
       if (!(await this.confirmLink(offer))) return { status: "cancelled" };

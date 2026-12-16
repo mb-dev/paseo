@@ -2227,6 +2227,10 @@ export const en = {
       title: "Password required",
       description: "Enter this host's password to connect.",
     },
+    webSignIn: {
+      title: "Sign in required",
+      description: "Your sign-in to this host expired. Sign in again to reconnect.",
+    },
     incorrectPassword: {
       title: "Incorrect password",
       description: "The saved password was rejected by this host.",
@@ -2247,12 +2251,14 @@ export const en = {
     },
     messageFromHost: "Message from {{hostName}}: “{{message}}”",
     shortStatus: {
+      signInRequired: "Sign in required",
       passwordRequired: "Password required",
       updateRequired: "Update required",
       pairingRequired: "Pairing required",
       refused: "Refused",
     },
     actions: {
+      signIn: "Sign in again",
       enterPassword: "Enter password",
       pairLink: "Paste pairing link",
       scanQr: "Scan QR code",
@@ -2271,6 +2277,10 @@ export const en = {
     hostPassword: {
       title: "Password for {{host}}",
       label: "Host password",
+    },
+    webSignIn: {
+      title: "Sign in",
+      close: "Close",
     },
     hostConfirmation: {
       title: "Connect to this host?",

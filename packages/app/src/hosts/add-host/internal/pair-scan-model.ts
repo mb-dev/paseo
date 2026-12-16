@@ -3,6 +3,7 @@ import { parseConnectionOfferFromUrl } from "@getpaseo/protocol/connection-offer
 import type { ConnectionLinkImport, PasswordRequiredPairing } from "@/runtime/host-runtime";
 import { parseRelayConnectionUri } from "@/utils/daemon-endpoints";
 import { getConnectionHelloRejection } from "@/utils/test-daemon-connection";
+import { parseWebSignInLink } from "@/runtime/web-sign-in";
 
 /**
  * One visit to the QR scan screen. The camera reports every frame that shows
@@ -114,10 +115,13 @@ function pairingLinkFromScan(data: string): string | null {
   if (raw.includes("#offer=") || raw.includes("#connect=") || raw.startsWith("relay://")) {
     return raw;
   }
+  if (parseWebSignInLink(raw)) return raw;
   return null;
 }
 
 function hostNameFromLink(link: string): string {
+  const webSignIn = parseWebSignInLink(link);
+  if (webSignIn) return new URL(webSignIn.origin).host;
   try {
     if (link.startsWith("relay://") || link.includes("#connect=")) {
       return parseRelayConnectionUri(link).offer.serverId;

@@ -41,6 +41,9 @@ export function useHostRefusalAction(serverId: string): (action: HostRefusalActi
         case "update_app":
           router.push(buildSettingsSectionRoute("about") as Href);
           return;
+        case "web_sign_in":
+          if (serverId) void getHostRuntimeStore().signInToHost(serverId);
+          return;
         case "retry":
           if (serverId) {
             void getHostRuntimeStore().runProbeCycleNow(serverId, { clearRefusals: true });

@@ -372,6 +372,58 @@ describe("test-daemon-connection connectToDaemon", () => {
     });
   });
 
+  it("reports a lapsed gateway sign-in as a refusal on a web sign-in host", async () => {
+    const { connectToDaemon, getConnectionHelloRejection } =
+      await import("./test-daemon-connection");
+    probe.failNextConnection(new Error("Transport error"), "Transport error");
+    const checkedOrigins: string[] = [];
+
+    const error = await connectToDaemon(
+      {
+        id: "direct:paseo.example.test:443",
+        type: "directTcp",
+        endpoint: "paseo.example.test:443",
+        useTls: true,
+        webSignIn: true,
+      },
+      {},
+      {
+        ...probe.deps,
+        checkWebSignIn: async (origin) => {
+          checkedOrigins.push(origin);
+          return "signedOut";
+        },
+      },
+    ).catch((caught: unknown) => caught);
+
+    expect(checkedOrigins).toEqual(["https://paseo.example.test"]);
+    expect(getConnectionHelloRejection(error)).toEqual({
+      reason: "web_sign_in_required",
+      accepts: [],
+    });
+  });
+
+  it("keeps a network failure on a web sign-in host when the gateway still admits the app", async () => {
+    const { connectToDaemon, getConnectionHelloRejection } =
+      await import("./test-daemon-connection");
+    probe.failNextConnection(new Error("Transport error"), "Transport error");
+
+    const error = await connectToDaemon(
+      {
+        id: "direct:paseo.example.test:8443",
+        type: "directTcp",
+        endpoint: "paseo.example.test:8443",
+        useTls: true,
+        webSignIn: true,
+      },
+      {},
+      { ...probe.deps, checkWebSignIn: async () => "unreachable" },
+    ).catch((caught: unknown) => caught);
+
+    expect(getConnectionHelloRejection(error)).toBeNull();
+    expect(error).toMatchObject({ message: "Transport error" });
+  });
+
   it("keeps generic transport failures generic when a password was supplied", async () => {
     const { connectToDaemon } = await import("./test-daemon-connection");
     probe.failNextConnection(new Error("Transport error"), "Transport error");

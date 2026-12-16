@@ -2244,6 +2244,10 @@ export const ru: TranslationResources = {
       title: "Требуется пароль",
       description: "Введите пароль этого хоста для подключения.",
     },
+    webSignIn: {
+      title: "Требуется вход",
+      description: "Срок входа на этот хост истёк. Войдите снова, чтобы переподключиться.",
+    },
     incorrectPassword: {
       title: "Неверный пароль",
       description: "Сохранённый пароль был отклонён этим хостом.",
@@ -2264,12 +2268,14 @@ export const ru: TranslationResources = {
     },
     messageFromHost: "Сообщение от {{hostName}}: «{{message}}»",
     shortStatus: {
+      signInRequired: "Требуется вход",
       passwordRequired: "Требуется пароль",
       updateRequired: "Требуется обновление",
       pairingRequired: "Требуется сопряжение",
       refused: "Отклонено",
     },
     actions: {
+      signIn: "Войти снова",
       enterPassword: "Ввести пароль",
       pairLink: "Вставить ссылку сопряжения",
       scanQr: "Сканировать QR-код",
@@ -2288,6 +2294,10 @@ export const ru: TranslationResources = {
     hostPassword: {
       title: "Пароль для {{host}}",
       label: "Пароль хоста",
+    },
+    webSignIn: {
+      title: "Войти",
+      close: "Закрыть",
     },
     hostConfirmation: {
       title: "Подключиться к этому хосту?",

@@ -78,6 +78,8 @@ import { WorkspaceShortcutTargetsSubscriber } from "@/components/workspace-short
 import { FloatingPanelPortalHost } from "@/components/ui/floating-panel-portal";
 import { HostChooserModal, useHostChooser } from "@/hosts/host-chooser";
 import { HostConfirmationSheet } from "@/hosts/host-confirmation-sheet";
+import { WebSignInSheet } from "@/hosts/web-sign-in-sheet";
+import { parseWebSignInLink } from "@/runtime/web-sign-in";
 import { ExternalProtocolPromptSheet } from "@/external-protocol";
 import { PluginExecutionApprovalSheet } from "@/plugins/execution-approval/sheet";
 import { McpServerApprovalPrompts } from "@/mcp-server";
@@ -577,6 +579,7 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
         <AddProjectFlowHost />
         <HostChooserModal />
         <HostConfirmationSheet />
+        <WebSignInSheet />
         <ExternalProtocolPromptSheet />
         <PluginExecutionApprovalSheet />
         <McpServerApprovalPrompts />
@@ -720,7 +723,12 @@ function OfferLinkListener() {
     let cancelled = false;
     const handleUrl = async (url: string | null) => {
       if (!url) return;
-      if (!url.includes("#offer=") && !url.includes("#connect=") && !url.startsWith("relay://"))
+      if (
+        !url.includes("#offer=") &&
+        !url.includes("#connect=") &&
+        !url.startsWith("relay://") &&
+        !parseWebSignInLink(url)
+      )
         return;
       try {
         const result = await getHostRuntimeStore().importConnectionLink(url, "openProject");

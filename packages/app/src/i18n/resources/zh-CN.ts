@@ -2175,6 +2175,10 @@ export const zhCN: TranslationResources = {
       title: "需要密码",
       description: "输入此主机的密码以连接。",
     },
+    webSignIn: {
+      title: "需要登录",
+      description: "你在此主机上的登录已过期。请重新登录以重新连接。",
+    },
     incorrectPassword: {
       title: "密码错误",
       description: "已保存的密码被此主机拒绝。",
@@ -2194,12 +2198,14 @@ export const zhCN: TranslationResources = {
     },
     messageFromHost: "来自 {{hostName}} 的消息：“{{message}}”",
     shortStatus: {
+      signInRequired: "需要登录",
       passwordRequired: "需要密码",
       updateRequired: "需要更新",
       pairingRequired: "需要配对",
       refused: "已拒绝",
     },
     actions: {
+      signIn: "重新登录",
       enterPassword: "输入密码",
       pairLink: "粘贴配对链接",
       scanQr: "扫描二维码",
@@ -2218,6 +2224,10 @@ export const zhCN: TranslationResources = {
     hostPassword: {
       title: "{{host}} 的密码",
       label: "主机密码",
+    },
+    webSignIn: {
+      title: "登录",
+      close: "关闭",
     },
     hostConfirmation: {
       title: "连接到此主机？",

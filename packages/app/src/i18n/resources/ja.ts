@@ -2219,6 +2219,11 @@ export const ja: TranslationResources = {
       title: "パスワードが必要です",
       description: "接続するにはこのホストのパスワードを入力してください。",
     },
+    webSignIn: {
+      title: "サインインが必要です",
+      description:
+        "このホストへのサインインの有効期限が切れました。再接続するにはもう一度サインインしてください。",
+    },
     incorrectPassword: {
       title: "パスワードが正しくありません",
       description: "保存されたパスワードがこのホストによって拒否されました。",
@@ -2239,12 +2244,14 @@ export const ja: TranslationResources = {
     },
     messageFromHost: "{{hostName}} からのメッセージ: 「{{message}}」",
     shortStatus: {
+      signInRequired: "サインインが必要",
       passwordRequired: "パスワードが必要",
       updateRequired: "更新が必要",
       pairingRequired: "ペアリングが必要",
       refused: "拒否されました",
     },
     actions: {
+      signIn: "もう一度サインイン",
       enterPassword: "パスワードを入力",
       pairLink: "ペアリングリンクを貼り付け",
       scanQr: "QRコードをスキャン",
@@ -2263,6 +2270,10 @@ export const ja: TranslationResources = {
     hostPassword: {
       title: "{{host}} のパスワード",
       label: "ホストのパスワード",
+    },
+    webSignIn: {
+      title: "サインイン",
+      close: "閉じる",
     },
     hostConfirmation: {
       title: "このホストに接続しますか？",

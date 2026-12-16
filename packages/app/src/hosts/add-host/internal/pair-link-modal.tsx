@@ -1,3 +1,4 @@
+import { parseWebSignInLink } from "@/runtime/web-sign-in";
 import { useCallback, useMemo, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Text, View } from "react-native";
@@ -132,7 +133,12 @@ function PairLinkModalContent({
         setErrorMessage(t("pairing.link.errors.required"));
         return;
       }
-      if (!raw.includes("#offer=") && !raw.startsWith("relay://") && !raw.includes("#connect=")) {
+      if (
+        !raw.includes("#offer=") &&
+        !raw.startsWith("relay://") &&
+        !raw.includes("#connect=") &&
+        !parseWebSignInLink(raw)
+      ) {
         setErrorMessage(t("pairing.link.errors.missingOffer"));
         return;
       }

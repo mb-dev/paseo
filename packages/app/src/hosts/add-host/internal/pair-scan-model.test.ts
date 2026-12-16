@@ -65,6 +65,18 @@ describe("openPairScan", () => {
     expect(imports).toEqual([LINK]);
   });
 
+  it("pairs a web sign-in address and ignores a plain web page", async () => {
+    const link = "https://paseo.example.test/#paseo-sign-in";
+    const { scan, imports } = createScanner([{ status: "connected", serverId: "srv_web" }]);
+
+    scan.scan("https://paseo.example.test/");
+    expect(scan.getState()).toEqual({ status: "scanning" });
+
+    scan.scan(link);
+    await settled(scan);
+    expect(imports).toEqual([link]);
+  });
+
   it("ends the attempt when the password prompt closes", async () => {
     const { scan, imports } = createScanner([
       { status: "password_required", link: LINK, pairing: PAIRING },
