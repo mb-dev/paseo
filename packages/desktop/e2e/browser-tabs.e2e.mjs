@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 
+import { Agent as IpcAgent } from "undici";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -14,6 +16,8 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { chromium } from "playwright";
 import { expect } from "@playwright/test";
 import { hideDeveloperToasts } from "../../app/e2e/support/developer-ui.mjs";
+import { startStaticWebServer } from "../../app/e2e/support/static-web-server.mjs";
+import { resolveDevElectronArgs } from "../scripts/dev-runner-args.mjs";
 import { runProfileJourney, accountFixture } from "./browser-profiles.electron.mjs";
 import { runAppearanceFontSizeRegression } from "./appearance-font-size.electron.mjs";
 import { runAdaptiveThemeRegression } from "./appearance-theme.electron.mjs";
@@ -422,17 +426,17 @@ async function callBrowserTool(client, name, args = {}) {
   return mcpPayload(await client.callTool({ name, args }), name);
 }
 
-function readLocalCredentialHeaders(paseoHome) {
-  const token = fs.readFileSync(path.join(paseoHome, "local-credential"), "utf8").trim();
-  return { headers: { Authorization: `Bearer ${token}` } };
+function ownerRequest(paseoHome) {
+  const pidLock = JSON.parse(fs.readFileSync(path.join(paseoHome, "paseo.pid"), "utf8"));
+  return { dispatcher: new IpcAgent({ socketPath: pidLock.ownerEndpoint }) };
 }
 
 async function connectBrowserToolClient(daemonPort, paseoHome, callerAgentId) {
   const transport = new StreamableHTTPClientTransport(
     new URL(
-      `http://127.0.0.1:${daemonPort}/mcp/agents?callerAgentId=${encodeURIComponent(callerAgentId)}`,
+      `http://127.0.0.1:${daemonPort}/_internal/mcp/agents?callerAgentId=${encodeURIComponent(callerAgentId)}`,
     ),
-    { requestInit: readLocalCredentialHeaders(paseoHome) },
+    { requestInit: ownerRequest(paseoHome) },
   );
   return experimental_createMCPClient({ transport });
 }
@@ -681,8 +685,8 @@ async function verifyLocalUploadContainment({ client, targetUrl, workspaceDir, r
 
 async function createCallerAgent(daemonPort, paseoHome, workspaceId = workspaceIds[0]) {
   const transport = new StreamableHTTPClientTransport(
-    new URL(`http://127.0.0.1:${daemonPort}/mcp/agents`),
-    { requestInit: readLocalCredentialHeaders(paseoHome) },
+    new URL(`http://127.0.0.1:${daemonPort}/_internal/mcp/agents`),
+    { requestInit: ownerRequest(paseoHome) },
   );
   const client = await experimental_createMCPClient({ transport });
   try {
@@ -1532,6 +1536,32 @@ async function runRegression({
   };
 }
 
+async function prepareDesktopLaunch({ expoPort, inspectorPort }) {
+  const staticWebDir = process.env.E2E_WEB_DIST_DIR?.trim();
+  const staticServer = staticWebDir
+    ? await startStaticWebServer(path.resolve(rootDir, staticWebDir))
+    : null;
+  const rendererPort = staticServer ? staticServer.port : expoPort;
+  const electronExtraArgs = [
+    `--inspect=127.0.0.1:${inspectorPort}`,
+    ...(process.platform === "linux" ? ["--no-sandbox"] : []),
+  ];
+  const require = createRequire(import.meta.url);
+  const desktopArgs = staticServer
+    ? [
+        require("electron"),
+        ...resolveDevElectronArgs(process.platform, electronExtraArgs),
+        desktopDir,
+      ]
+    : [process.execPath, devRunner, ...electronExtraArgs];
+  const command = process.platform === "linux" ? "xvfb-run" : desktopArgs.shift();
+  const args =
+    process.platform === "linux"
+      ? ["-a", "--server-args=-screen 0 1280x800x24", ...desktopArgs]
+      : desktopArgs;
+  return { staticServer, rendererPort, command, args };
+}
+
 async function main() {
   const artifactDir =
     process.env.PASEO_DESKTOP_BROWSER_E2E_ARTIFACT_DIR ??
@@ -1555,6 +1585,7 @@ async function main() {
   const children = [];
   let browser = null;
   let client = null;
+  let staticServer = null;
 
   try {
     const commonEnv = {
@@ -1622,17 +1653,9 @@ async function main() {
       desktopEnv.PASEO_TEST_EXTERNAL_OPEN_LOG = externalOpenLog;
     }
 
-    const desktopArgs = [
-      process.execPath,
-      devRunner,
-      `--inspect=127.0.0.1:${inspectorPort}`,
-      ...(process.platform === "linux" ? ["--no-sandbox"] : []),
-    ];
-    const desktopCommand = process.platform === "linux" ? "xvfb-run" : desktopArgs.shift();
-    const desktopCommandArgs =
-      process.platform === "linux"
-        ? ["-a", "--server-args=-screen 0 1280x800x24", ...desktopArgs]
-        : desktopArgs;
+    const prepared = await prepareDesktopLaunch({ expoPort, inspectorPort });
+    staticServer = prepared.staticServer;
+    const { rendererPort, command: desktopCommand, args: desktopCommandArgs } = prepared;
     let desktop;
     async function launchDesktop({ approveSeededPlugin = false } = {}) {
       desktop = spawnLogged(
@@ -1644,8 +1667,8 @@ async function main() {
           env: {
             ...desktopEnv,
             EXPO_UNSTABLE_HEADLESS: "1",
-            EXPO_PORT: String(expoPort),
-            EXPO_DEV_URL: `http://localhost:${expoPort}`,
+            EXPO_PORT: String(rendererPort),
+            EXPO_DEV_URL: `http://localhost:${rendererPort}`,
             PASEO_ELECTRON_REMOTE_DEBUGGING_PORT: String(cdpPort),
             PASEO_ELECTRON_USER_DATA_DIR: userData,
             PASEO_ELECTRON_FLAGS: `--remote-debugging-address=127.0.0.1 --remote-debugging-port=${cdpPort}`,
@@ -1657,7 +1680,7 @@ async function main() {
       await waitForPort(cdpPort, "Electron CDP", desktop);
 
       browser = await chromium.connectOverCDP(`http://127.0.0.1:${cdpPort}`);
-      const opened = await waitForAppPage(browser, expoPort);
+      const opened = await waitForAppPage(browser, rendererPort);
       await hideDeveloperToasts(opened);
       const openedStatus = await waitForDesktopStatus(opened);
       await settleDesktopStartup(opened, { approveSeededPlugin });
@@ -1687,7 +1710,9 @@ async function main() {
                 timeout: 30000,
               })
               .toBe(true);
-            await waitForPortClosed(expoPort, "Expo dev server");
+            if (!staticServer) {
+              await waitForPortClosed(expoPort, "Expo dev server");
+            }
             const { page: reopened } = await launchDesktop();
             // With the plugin fixture's second host, the launcher's open-project request
             // can show a host chooser over the restored workspace.
@@ -1913,6 +1938,7 @@ async function main() {
     await client?.close().catch(() => undefined);
     await browser?.close().catch(() => undefined);
     for (const child of children.toReversed()) stopProcess(child);
+    await staticServer?.close().catch(() => undefined);
     await closeServer(target.server);
     await delay(1_000);
     try {

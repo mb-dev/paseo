@@ -13,57 +13,21 @@ const withPasteInput = require("./plugins/with-paste-input");
 const withAndroidScroll = require("./modules/paseo-scroll/app.plugin");
 const withAndroidDisplayMetrics = require("./modules/paseo-display-metrics/app.plugin");
 const withAndroidSavedState = require("./modules/paseo-saved-state/app.plugin");
-const { getNativeReleaseVersion } = require("./native-release-version");
-const appVariant = process.env.APP_VARIANT ?? "production";
-const isPersonalIos = process.env.PASEO_PERSONAL_IOS === "1";
-const isFdroidBuild = process.env.PASEO_FDROID_BUILD === "1";
-const isWatchdogBuild = process.env.PASEO_WATCHDOG_BUILD === "1";
-const isProfileBuild = process.env.PASEO_PROFILE_BUILD === "1";
+const { getAppConfigVersion } = require("./native-release-version");
 
-const buildProfile = isFdroidBuild
-  ? {
-      androidPermissions: [
-        "RECORD_AUDIO",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
-      ],
-      cameraPlugins: [],
-      fdroidPlugins: [withFdroidAutolinking],
-      notificationPlugins: [],
-    }
-  : {
-      androidPermissions: [
-        "RECORD_AUDIO",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
-        "CAMERA",
-        "android.permission.CAMERA",
-      ],
-      cameraPlugins: [
-        [
-          "expo-camera",
-          {
-            cameraPermission:
-              "Allow $(PRODUCT_NAME) to access your camera to take photos for your agents and to scan pairing QR codes.",
-          },
-        ],
-      ],
-      fdroidPlugins: [],
-      notificationPlugins: [
-        [
-          "expo-notifications",
-          {
-            icon: "./assets/images/notification-icon.png",
-            color: "#20744A",
-          },
-        ],
-      ],
-    };
+function readTrimmedEnv(key) {
+  const value = process.env[key];
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
 
 function resolveSecretFile(params) {
-  const fromEnv = process.env[params.envKey];
-  if (typeof fromEnv === "string" && fromEnv.trim().length > 0) {
-    return fromEnv.trim();
+  const fromEnv = readTrimmedEnv(params.envKey);
+  if (fromEnv) {
+    return fromEnv;
   }
 
   const fallbackAbsolutePath = path.resolve(__dirname, params.fallbackRelativePath);
@@ -74,41 +38,119 @@ function resolveSecretFile(params) {
   return undefined;
 }
 
-const variants = {
-  production: {
-    name: "Paseo",
-    packageId: "sh.paseo",
-    googleServicesFile: resolveSecretFile({
-      envKey: "GOOGLE_SERVICES_FILE_PROD",
-      fallbackRelativePath: "./.secrets/google-services.prod.json",
-    }),
-    googleServiceInfoPlist: resolveSecretFile({
-      envKey: "GOOGLE_SERVICE_INFO_PLIST_PROD",
-      fallbackRelativePath: "./.secrets/GoogleService-Info.prod.plist",
-    }),
-  },
-  development: {
-    name: "Paseo Debug",
-    packageId: "sh.paseo.debug",
-    googleServicesFile: resolveSecretFile({
-      envKey: "GOOGLE_SERVICES_FILE_DEBUG",
-      fallbackRelativePath: "./.secrets/google-services.debug.json",
-    }),
-    googleServiceInfoPlist: resolveSecretFile({
-      envKey: "GOOGLE_SERVICE_INFO_PLIST_DEBUG",
-      fallbackRelativePath: "./.secrets/GoogleService-Info.debug.plist",
-    }),
-  },
-};
+function resolveBuildProfile(isFdroidBuild) {
+  if (isFdroidBuild) {
+    return {
+      androidPermissions: [
+        "RECORD_AUDIO",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+      ],
+      cameraPlugins: [],
+      fdroidPlugins: [withFdroidAutolinking],
+      notificationPlugins: [],
+    };
+  }
 
-const variant = variants[appVariant] ?? variants.production;
-const nativeReleaseVersion = getNativeReleaseVersion(pkg.version);
+  return {
+    androidPermissions: [
+      "RECORD_AUDIO",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.MODIFY_AUDIO_SETTINGS",
+      "CAMERA",
+      "android.permission.CAMERA",
+    ],
+    cameraPlugins: [
+      [
+        "expo-camera",
+        {
+          cameraPermission:
+            "Allow $(PRODUCT_NAME) to access your camera to take photos for your agents and to scan pairing QR codes.",
+        },
+      ],
+    ],
+    fdroidPlugins: [],
+    notificationPlugins: [
+      [
+        "expo-notifications",
+        {
+          icon: "./assets/images/notification-icon.png",
+          color: "#20744A",
+        },
+      ],
+    ],
+  };
+}
 
-export default {
-  expo: {
+function resolveVariant(appVariant, isAndroidNightly) {
+  if (isAndroidNightly) {
+    return {
+      name: "Paseo Nightly",
+      packageId: "sh.paseo.nightly",
+      googleServicesFile: resolveSecretFile({
+        envKey: "GOOGLE_SERVICES_FILE_NIGHTLY",
+        fallbackRelativePath: "./.secrets/google-services.nightly.json",
+      }),
+      googleServiceInfoPlist: undefined,
+    };
+  }
+
+  const variants = {
+    production: {
+      name: "Paseo",
+      packageId: "sh.paseo",
+      googleServicesFile: resolveSecretFile({
+        envKey: "GOOGLE_SERVICES_FILE_PROD",
+        fallbackRelativePath: "./.secrets/google-services.prod.json",
+      }),
+      googleServiceInfoPlist: resolveSecretFile({
+        envKey: "GOOGLE_SERVICE_INFO_PLIST_PROD",
+        fallbackRelativePath: "./.secrets/GoogleService-Info.prod.plist",
+      }),
+    },
+    development: {
+      name: "Paseo Debug",
+      packageId: "sh.paseo.debug",
+      googleServicesFile: resolveSecretFile({
+        envKey: "GOOGLE_SERVICES_FILE_DEBUG",
+        fallbackRelativePath: "./.secrets/google-services.debug.json",
+      }),
+      googleServiceInfoPlist: resolveSecretFile({
+        envKey: "GOOGLE_SERVICE_INFO_PLIST_DEBUG",
+        fallbackRelativePath: "./.secrets/GoogleService-Info.debug.plist",
+      }),
+    },
+  };
+
+  return variants[appVariant] ?? variants.production;
+}
+
+module.exports = ({ config } = {}) => {
+  const appVariant = process.env.APP_VARIANT ?? "production";
+  const isFdroidBuild = process.env.PASEO_FDROID_BUILD === "1";
+  const isPersonalIos = process.env.PASEO_PERSONAL_IOS === "1";
+  const isWatchdogBuild = process.env.PASEO_WATCHDOG_BUILD === "1";
+  const isProfileBuild = process.env.PASEO_PROFILE_BUILD === "1";
+  const isIosNightly = process.env.PASEO_IOS_NIGHTLY === "1";
+  const isAndroidNightly = process.env.PASEO_ANDROID_NIGHTLY === "1";
+  const isMobileNightly = isIosNightly || isAndroidNightly;
+
+  const nightlyVersionInput = isMobileNightly
+    ? (readTrimmedEnv("PASEO_NIGHTLY_VERSION") ?? config?.version ?? pkg.version)
+    : (config?.version ?? pkg.version);
+  const nightlyCommit = readTrimmedEnv("PASEO_NIGHTLY_COMMIT");
+
+  const buildProfile = resolveBuildProfile(isFdroidBuild);
+  const variant = resolveVariant(appVariant, isAndroidNightly);
+  const appConfigVersion = getAppConfigVersion(nightlyVersionInput, {
+    iosNightly: isIosNightly,
+    androidNightly: isAndroidNightly,
+  });
+
+  return {
     name: variant.name,
     slug: "voice-mobile",
-    version: nativeReleaseVersion.appVersion,
+    version: appConfigVersion.version,
     orientation: "default",
     icon: "./assets/images/icon.png",
     scheme: "paseo",
@@ -118,16 +160,18 @@ export default {
       icon: "./assets/images/Paseo.icon",
       supportsTablet: true,
       infoPlist: {
-        ...(isPersonalIos ? { CFBundleDisplayName: "Moshe's Paseo" } : {}),
         NSMicrophoneUsageDescription: "This app needs access to the microphone for voice commands.",
         ITSAppUsesNonExemptEncryption: false,
+        ...(isPersonalIos ? { CFBundleDisplayName: "Moshe's Paseo" } : {}),
       },
       bundleIdentifier: isPersonalIos ? "com.moshechen.paseo" : variant.packageId,
       ...(isPersonalIos ? { appleTeamId: "WUPR4WYQTP" } : {}),
       ...(variant.googleServiceInfoPlist
         ? { googleServicesFile: variant.googleServiceInfoPlist }
         : {}),
-      buildNumber: nativeReleaseVersion.iosBuildNumber,
+      ...(appConfigVersion.native?.iosBuildNumber
+        ? { buildNumber: appConfigVersion.native.iosBuildNumber }
+        : {}),
     },
     android: {
       adaptiveIcon: {
@@ -142,7 +186,9 @@ export default {
       usesCleartextTraffic: true,
       permissions: buildProfile.androidPermissions,
       package: variant.packageId,
-      versionCode: nativeReleaseVersion.androidVersionCode,
+      ...(appConfigVersion.native?.androidVersionCode != null
+        ? { versionCode: appConfigVersion.native.androidVersionCode }
+        : {}),
       ...(variant.googleServicesFile ? { googleServicesFile: variant.googleServicesFile } : {}),
     },
     web: {
@@ -213,11 +259,15 @@ export default {
       fdroidBuild: isFdroidBuild,
       profileBuild: isProfileBuild,
       watchdogBuild: isWatchdogBuild,
+      ...(appConfigVersion.nightlyVersion
+        ? { nightlyVersion: appConfigVersion.nightlyVersion }
+        : {}),
+      ...(nightlyCommit ? { nightlyCommit } : {}),
       diagnosticRevision: process.env.PASEO_DIAGNOSTIC_REVISION,
       diagnosticBuildTime: process.env.PASEO_DIAGNOSTIC_BUILD_TIME,
       router: {},
       ...(isPersonalIos ? {} : { eas: { projectId: "0e7f65ce-0367-46c8-a238-2b65963d235a" } }),
     },
     ...(isPersonalIos ? {} : { owner: "getpaseo" }),
-  },
+  };
 };
