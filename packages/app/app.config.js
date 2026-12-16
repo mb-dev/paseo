@@ -125,6 +125,24 @@ function resolveVariant(appVariant, isAndroidNightly) {
   return variants[appVariant] ?? variants.production;
 }
 
+/** Moshe's personal iOS build: its own bundle, team and name, outside the getpaseo EAS project. */
+function resolvePersonalIos(isPersonalIos, packageId) {
+  const easProjectId = "0e7f65ce-0367-46c8-a238-2b65963d235a";
+  return isPersonalIos
+    ? {
+        infoPlist: { CFBundleDisplayName: "Moshe's Paseo" },
+        ios: { bundleIdentifier: "com.moshechen.paseo", appleTeamId: "WUPR4WYQTP" },
+        extra: {},
+        root: {},
+      }
+    : {
+        infoPlist: {},
+        ios: { bundleIdentifier: packageId },
+        extra: { eas: { projectId: easProjectId } },
+        root: { owner: "getpaseo" },
+      };
+}
+
 module.exports = ({ config } = {}) => {
   const appVariant = process.env.APP_VARIANT ?? "production";
   const isFdroidBuild = process.env.PASEO_FDROID_BUILD === "1";
@@ -142,6 +160,7 @@ module.exports = ({ config } = {}) => {
 
   const buildProfile = resolveBuildProfile(isFdroidBuild);
   const variant = resolveVariant(appVariant, isAndroidNightly);
+  const personalIos = resolvePersonalIos(isPersonalIos, variant.packageId);
   const appConfigVersion = getAppConfigVersion(nightlyVersionInput, {
     iosNightly: isIosNightly,
     androidNightly: isAndroidNightly,
@@ -162,10 +181,9 @@ module.exports = ({ config } = {}) => {
       infoPlist: {
         NSMicrophoneUsageDescription: "This app needs access to the microphone for voice commands.",
         ITSAppUsesNonExemptEncryption: false,
-        ...(isPersonalIos ? { CFBundleDisplayName: "Moshe's Paseo" } : {}),
+        ...personalIos.infoPlist,
       },
-      bundleIdentifier: isPersonalIos ? "com.moshechen.paseo" : variant.packageId,
-      ...(isPersonalIos ? { appleTeamId: "WUPR4WYQTP" } : {}),
+      ...personalIos.ios,
       ...(variant.googleServiceInfoPlist
         ? { googleServicesFile: variant.googleServiceInfoPlist }
         : {}),
@@ -266,8 +284,8 @@ module.exports = ({ config } = {}) => {
       diagnosticRevision: process.env.PASEO_DIAGNOSTIC_REVISION,
       diagnosticBuildTime: process.env.PASEO_DIAGNOSTIC_BUILD_TIME,
       router: {},
-      ...(isPersonalIos ? {} : { eas: { projectId: "0e7f65ce-0367-46c8-a238-2b65963d235a" } }),
+      ...personalIos.extra,
     },
-    ...(isPersonalIos ? {} : { owner: "getpaseo" }),
+    ...personalIos.root,
   };
 };
