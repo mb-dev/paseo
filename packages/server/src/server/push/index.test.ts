@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -160,5 +161,39 @@ describe("push notifications", () => {
       { kind: "plugin", pluginId: "muted-on-a" },
     );
     expect(deliveries).toEqual([["ExponentPushToken[phone-a]"], ["ExponentPushToken[phone-b]"]]);
+  });
+
+  test("Apple tokens go straight to Apple and Expo tokens to Expo", async () => {
+    const home = mkdtempSync(path.join(tmpdir(), "paseo-push-notifications-"));
+    homes.push(home);
+    const apple = `apns:com.example.app:${"b".repeat(64)}`;
+    const expo: string[] = [];
+    const direct: string[] = [];
+    const pushNotifications = createPushNotifications({
+      logger: createLogger(),
+      filePath: path.join(home, "push-tokens.json"),
+      now: () => Date.parse("2026-08-10T00:00:00.000Z"),
+      apns: {
+        keyId: "KEY123",
+        teamId: "TEAM123",
+        key: generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey,
+      },
+      apnsRequest: async (_environment, device) => {
+        direct.push(device.device);
+        return { status: 200 };
+      },
+      expoRequest: async (_url, init) => {
+        const messages = JSON.parse(String(init?.body)) as Array<{ to: string }>;
+        expo.push(...messages.map((m) => m.to));
+        return new Response(JSON.stringify({ data: messages.map(() => ({ status: "ok" })) }));
+      },
+    });
+
+    pushNotifications.renew("ExponentPushToken[android]", DEFAULT_NOTIFICATION_PREFERENCES);
+    pushNotifications.renew(apple, DEFAULT_NOTIFICATION_PREFERENCES);
+    await pushNotifications.send({ title: "Agent needs you", body: "Permission" });
+
+    expect(expo).toEqual(["ExponentPushToken[android]"]);
+    expect(direct).toEqual(["b".repeat(64)]);
   });
 });

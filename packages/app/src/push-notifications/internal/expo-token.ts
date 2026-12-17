@@ -19,6 +19,11 @@ function getExpoProjectId(): string | null {
   return fromExtra.success ? fromExtra.data : null;
 }
 
+function getApnsTopic(): string | null {
+  const topic = Constants.expoConfig?.extra?.apnsTopic;
+  return typeof topic === "string" && /^[A-Za-z0-9.-]+$/.test(topic) ? topic : null;
+}
+
 async function ensurePushPermission(): Promise<boolean> {
   const existing = await Notifications.getPermissionsAsync();
   if (existing.status === Notifications.PermissionStatus.GRANTED) return true;
@@ -48,6 +53,18 @@ export async function resolveExpoPushToken(serverId: string): Promise<string | n
       name: "default",
       importance: Notifications.AndroidImportance.DEFAULT,
     });
+  }
+
+  // A build signed under your own Apple team registers its raw device token,
+  // and the daemon sends straight to Apple with that team's key.
+  const apnsTopic = getApnsTopic();
+  if (apnsTopic && Platform.OS === "ios") {
+    const device = await Notifications.getDevicePushTokenAsync();
+    const hex = typeof device.data === "string" ? device.data.trim().toLowerCase() : "";
+    if (!/^[0-9a-f]{64,200}$/.test(hex)) return cached;
+    const token = `apns:${apnsTopic}:${hex}`;
+    await AsyncStorage.setItem(key, token);
+    return token;
   }
 
   const projectId = getExpoProjectId();

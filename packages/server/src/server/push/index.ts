@@ -7,6 +7,14 @@ import {
   type NotificationPreferencesInput,
 } from "@getpaseo/protocol/notification-preferences";
 
+import {
+  ApnsSender,
+  isApnsToken,
+  loadApnsConfig,
+  readApnsKeySource,
+  type ApnsConfig,
+  type ApnsRequest,
+} from "./apns.js";
 import { PushService, type PushPayload } from "./push-service.js";
 import { PushTokenStore } from "./token-store.js";
 
@@ -45,16 +53,54 @@ export function createPushNotifications(options: {
   filePath: string;
   now?: () => number;
   deliver?: (tokens: string[], payload: PushPayload) => Promise<void>;
+  apns?: ApnsConfig;
+  apnsRequest?: ApnsRequest;
+  expoRequest?: typeof fetch;
 }): PushNotifications {
   const now = options.now ?? Date.now;
   const store = new PushTokenStore(options.logger, options.filePath, now, PUSH_TOKEN_LEASE_MS);
   const service = new PushService({
     logger: options.logger,
     revokeToken: (token) => store.revokeToken(token),
+    sendRequest: options.expoRequest,
   });
+  const keySource = options.apns ? undefined : readApnsKeySource(process.env, options.logger);
+  let apns: Promise<ApnsSender | undefined> | undefined;
+  const apnsSender = (): Promise<ApnsSender | undefined> => {
+    apns ??= (async () => {
+      const config = options.apns ?? (keySource ? await loadApnsConfig(keySource) : undefined);
+      return config
+        ? new ApnsSender({
+            logger: options.logger,
+            config,
+            revokeToken: (token) => store.revokeToken(token),
+            request: options.apnsRequest,
+          })
+        : undefined;
+    })().catch((error: unknown) => {
+      options.logger.error({ err: error }, "Could not read the Apple push key");
+      apns = undefined;
+      return undefined;
+    });
+    return apns;
+  };
   const deliver =
     options.deliver ??
-    ((tokens: string[], payload: PushPayload) => service.sendPush(tokens, payload));
+    (async (tokens: string[], payload: PushPayload) => {
+      const direct = tokens.filter(isApnsToken);
+      const expo = tokens.filter((token) => !isApnsToken(token));
+      const sender = direct.length > 0 ? await apnsSender() : undefined;
+      if (direct.length > 0 && !sender) {
+        options.logger.warn(
+          { tokenCount: direct.length },
+          "Skipping Apple push tokens: no Apple push key configured",
+        );
+      }
+      await Promise.all([
+        expo.length > 0 ? service.sendPush(expo, payload) : undefined,
+        sender ? sender.sendPush(direct, payload) : undefined,
+      ]);
+    });
 
   return {
     renew(token, preferences) {

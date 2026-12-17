@@ -132,7 +132,8 @@ function resolvePersonalIos(isPersonalIos, packageId) {
     ? {
         infoPlist: { CFBundleDisplayName: "Moshe's Paseo" },
         ios: { bundleIdentifier: "com.moshechen.paseo", appleTeamId: "WUPR4WYQTP" },
-        extra: {},
+        // The daemon sends to Apple directly with this team's push key (no Expo project).
+        extra: { apnsTopic: "com.moshechen.paseo" },
         root: {},
       }
     : {
